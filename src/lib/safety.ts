@@ -34,6 +34,15 @@ export function evaluateSafety(config: ClilyConfig, result: GenerateCommandResul
     };
   }
 
+  if (config.mode === "expert") {
+    return {
+      match: "none",
+      blocked: false,
+      shouldConfirm: false,
+      reason: "Expert mode bypasses local safety checks."
+    };
+  }
+
   if (config.safety.denylist.some((pattern) => patternMatches(command, pattern))) {
     return {
       match: "denylist",

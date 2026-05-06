@@ -8,8 +8,11 @@ Use this file to quickly resume work on `clily` in a new chat.
 - Setup wizard is working
 - Provider generation now uses AI SDK adapters with lazy-loaded provider modules
 - Gemini, Groq, OpenAI, and OpenRouter are supported providers
-- Local safety layer is working
+- Local safety layer is working, with `expert` mode intentionally bypassing local rule enforcement
 - Config and safety management commands are implemented
+- Root help now shows safety mode values and richer config examples
+- `expert` mode now bypasses local safety checks and relaxes destructive blocking in provider prompts
+- publish preflight now depends on a pinned `ai` version, a `google-logging-utils` override, a targeted `@ai-sdk/provider-utils` override, and local vendor type shims because recent upstream packages shipped broken or incomplete artifacts
 - Last command execution is stored and reused as context
 - API keys are stored in an encrypted local secrets file
 - Basic test setup is now available via `npm run test`
@@ -27,7 +30,8 @@ Use this file to quickly resume work on `clily` in a new chat.
 - `src/lib/openai.ts` - OpenAI provider adapter and live model listing
 - `src/lib/openrouter.ts` - OpenRouter provider adapter and live model listing
 - `src/lib/provider.ts` - provider dispatch
-- `src/lib/provider-shared.ts` - shared AI SDK generation flow and prompt/schema helpers
+- `src/lib/provider-prompt.ts` - prompt and JSON-repair helpers used by provider generation and tests
+- `src/lib/provider-shared.ts` - shared AI SDK generation flow
 - `src/lib/safety.ts` - local safety evaluation
 - `src/lib/runner.ts` - run/cancel and command execution
 - `src/lib/history.ts` - shell history loading
@@ -53,7 +57,7 @@ npm run dev -- --help
 - natural language to one command
 - provider selection in setup
 - live model selection in setup with retry, API key validation, and explicit fallback messaging
-- safe/balanced/auto modes
+- safe/balanced/auto/expert modes
 - allowlist/warnlist/denylist evaluation
 - run/cancel prompt
 - `config show`

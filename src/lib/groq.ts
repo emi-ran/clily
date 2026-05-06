@@ -1,7 +1,7 @@
 import { createGroq } from "@ai-sdk/groq";
 
 import { generateCommandWithModel } from "./provider-shared.js";
-import type { CommandGenerationContext, GenerateCommandResult, ProviderModelInfo } from "../types.js";
+import type { CommandGenerationContext, GenerateCommandResult, ProviderModelInfo, SafetyMode } from "../types.js";
 
 interface GroqModelsResponse {
   data?: Array<{
@@ -45,6 +45,7 @@ export async function listGroqModels(apiKey: string): Promise<ProviderModelInfo[
 export async function generateGroqCommand(options: {
   apiKey: string;
   model: string;
+  mode: SafetyMode;
   context: CommandGenerationContext;
 }): Promise<GenerateCommandResult> {
   const groq = createGroq({ apiKey: options.apiKey });
@@ -52,6 +53,7 @@ export async function generateGroqCommand(options: {
   return generateCommandWithModel({
     model: groq(options.model),
     providerLabel: "Groq",
+    mode: options.mode,
     context: options.context,
     providerOptions: {
       groq: {

@@ -1,7 +1,7 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 
 import { generateCommandWithModel } from "./provider-shared.js";
-import type { CommandGenerationContext, GenerateCommandResult, ProviderModelInfo } from "../types.js";
+import type { CommandGenerationContext, GenerateCommandResult, ProviderModelInfo, SafetyMode } from "../types.js";
 
 interface OpenRouterModelsResponse {
   data?: Array<{
@@ -57,6 +57,7 @@ export async function listOpenRouterModels(apiKey: string): Promise<ProviderMode
 export async function generateOpenRouterCommand(options: {
   apiKey: string;
   model: string;
+  mode: SafetyMode;
   context: CommandGenerationContext;
 }): Promise<GenerateCommandResult> {
   const openrouter = createOpenRouter({
@@ -67,6 +68,7 @@ export async function generateOpenRouterCommand(options: {
   return generateCommandWithModel({
     model: openrouter.chat(options.model),
     providerLabel: "OpenRouter",
+    mode: options.mode,
     context: options.context,
     providerOptions: {
       openrouter: {

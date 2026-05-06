@@ -2,7 +2,7 @@
 
 English | [Türkçe](README.tr.md)
 
-`clily` turns natural language into a single shell command, checks it against local safety rules, and lets you run or cancel it.
+`clily` turns natural language into a single shell command, applies mode-aware local safety checks, and lets you run or cancel it.
 
 ![Clily command preview and run flow](assets/preview-run.png)
 
@@ -12,7 +12,7 @@ CLI command: `clily`
 ## Why Clily
 
 - Turn plain English into shell commands
-- Keep a local safety layer between the model and your terminal
+- Keep a local safety layer between the model and your terminal when your selected mode enables it
 - Review the generated command before execution
 - Reuse local context such as recent shell history and the last command result
 - Work across Windows, macOS, and Linux
@@ -21,7 +21,7 @@ CLI command: `clily`
 
 - Gemini, Groq, OpenAI, and OpenRouter provider support
 - Interactive setup wizard
-- Safety modes: `safe`, `balanced`, `auto`
+- Safety modes: `safe`, `balanced`, `auto`, `expert`
 - Local `allowlist`, `warnlist`, and `denylist`
 - Secure local API key storage
 - Config management from the CLI
@@ -83,7 +83,7 @@ clily "show Node.js version" --run
 
 1. You write a natural-language request.
 2. Clily asks the selected model for one shell command.
-3. The command is checked against local safety rules.
+3. The command is evaluated with the active safety mode and local safety rules.
 4. Clily shows a preview with command, risk, and reason.
 5. Clily asks for confirmation or runs it directly, depending on your mode.
 
@@ -100,6 +100,15 @@ Safety modes:
 - `safe`: always ask before running
 - `balanced`: allow trusted commands to auto-run, confirm others
 - `auto`: run commands without confirmation unless a local rule blocks them
+- `expert`: bypass local safety checks and ask the model for raw commands
+
+`expert` mode disables local `allowlist`, `warnlist`, and `denylist` enforcement. It is intended for users who explicitly want no local safety gate. The CLI still requires `--run` for direct execution.
+
+Current publish stability note:
+
+- `ai` is pinned to `6.0.175`
+- `google-logging-utils` is overridden to `1.1.2`
+- `@ai-sdk/provider-utils` is overridden to `4.0.26` for `@ai-sdk/google`, `@ai-sdk/groq`, and `@ai-sdk/openai`
 
 Manage rules from the CLI:
 
@@ -118,7 +127,10 @@ Useful commands:
 clily config show
 clily config path
 clily config doctor
+clily config set mode safe
+clily config set mode balanced
 clily config set mode auto
+clily config set mode expert
 clily config set provider.name groq
 clily config set provider.model openai/gpt-oss-20b
 clily config set provider.apiKey YOUR_KEY

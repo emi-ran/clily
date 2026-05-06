@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const safetyModeSchema = z.enum(["safe", "balanced", "auto"]);
+export const safetyModeSchema = z.enum(["safe", "balanced", "auto", "expert"]);
 export const providerNameSchema = z.enum(["gemini", "groq", "openai", "openrouter"]);
 export const shellNameSchema = z.enum(["powershell", "cmd", "bash", "zsh", "unknown"]);
 

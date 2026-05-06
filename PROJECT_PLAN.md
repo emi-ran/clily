@@ -42,7 +42,7 @@
 
 - [x] Implement first-run detection
 - [x] Implement `--setup` command
-- [x] Add mode selection (`safe`, `balanced`, `auto`)
+- [x] Add mode selection (`safe`, `balanced`, `auto`, `expert`)
 - [x] Add provider selection
 - [x] Add Gemini API key setup
 - [x] Fetch and list Gemini models dynamically
@@ -168,6 +168,10 @@ Record notable edits here so a future session can quickly resume.
 | 2026-03-31 | OpenCode | Improved setup UX with placeholder-style saved API keys, select-based boolean prompts, and provider API key validation before falling back on models. |
 | 2026-03-31 | OpenCode | Added near-JSON repair for malformed provider text responses and kept the related publish cleanup changes (`*.tgz` ignore, no source maps) as unreleased local follow-up work for the next publish. |
 | 2026-04-04 | OpenCode | Added a cached npm update checker with a non-blocking startup refresh, one-time version notices, `CLILY_DISABLE_UPDATE_CHECK`, and README/test coverage. |
+| 2026-05-06 | OpenCode | Expanded CLI help text to show safety mode values, config set examples, and rule behavior directly in `--help` output. |
+| 2026-05-06 | OpenCode | Added `expert` mode to bypass local safety gating, request raw commands from providers, and document previously hidden mode behavior in help/setup/docs. |
+| 2026-05-06 | OpenCode | Hardened publish readiness by pinning the `ai` runtime, overriding broken `google-logging-utils`, isolating provider prompt helpers for tests, and adding local type shims for packages shipping incomplete declarations. |
+| 2026-05-06 | OpenCode | Fixed runtime package resolution for Groq, Google, and OpenAI adapters by overriding their broken `@ai-sdk/provider-utils` dependency to `4.0.26`. |
 
 ## Notes
 

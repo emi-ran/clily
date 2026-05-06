@@ -1,7 +1,7 @@
 import { createOpenAI } from "@ai-sdk/openai";
 
 import { generateCommandWithModel } from "./provider-shared.js";
-import type { CommandGenerationContext, GenerateCommandResult, ProviderModelInfo } from "../types.js";
+import type { CommandGenerationContext, GenerateCommandResult, ProviderModelInfo, SafetyMode } from "../types.js";
 
 interface OpenAIModelsResponse {
   data?: Array<{
@@ -48,6 +48,7 @@ export async function listOpenAiModels(apiKey: string): Promise<ProviderModelInf
 export async function generateOpenAiCommand(options: {
   apiKey: string;
   model: string;
+  mode: SafetyMode;
   context: CommandGenerationContext;
 }): Promise<GenerateCommandResult> {
   const openai = createOpenAI({ apiKey: options.apiKey });
@@ -55,6 +56,7 @@ export async function generateOpenAiCommand(options: {
   return generateCommandWithModel({
     model: openai(options.model),
     providerLabel: "OpenAI",
+    mode: options.mode,
     context: options.context
   });
 }

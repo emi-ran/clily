@@ -2,7 +2,7 @@
 
 [English](README.md) | Türkçe
 
-`clily`, doğal dille yazdığın isteği tek bir shell komutuna dönüştürür, komutu yerel güvenlik kurallarından geçirir ve sonra çalıştırıp çalıştırmamayı sana bırakır.
+`clily`, doğal dille yazdığın isteği tek bir shell komutuna dönüştürür, seçili moda göre yerel güvenlik kontrolleri uygular ve sonra çalıştırıp çalıştırmamayı sana bırakır.
 
 ![Clily komut önizleme ve çalıştırma akışı](assets/preview-run.png)
 
@@ -12,7 +12,7 @@ CLI komutu: `clily`
 ## Neden Clily?
 
 - Normal cümlelerle terminal komutu üretir
-- Model ile terminal arasına yerel güvenlik katmanı koyar
+- Seçili mod izin verdiğinde model ile terminal arasına yerel güvenlik katmanı koyar
 - Komutu çalıştırmadan önce önizleme gösterir
 - Son komut sonucu ve yerel geçmişi bağlam olarak kullanabilir
 - Windows, macOS ve Linux'ta çalışır
@@ -21,7 +21,7 @@ CLI komutu: `clily`
 
 - Gemini, Groq, OpenAI ve OpenRouter provider desteği
 - İnteraktif setup wizard
-- Güvenlik modları: `safe`, `balanced`, `auto`
+- Güvenlik modları: `safe`, `balanced`, `auto`, `expert`
 - Yerel `allowlist`, `warnlist`, `denylist`
 - Güvenli yerel API key saklama
 - CLI üzerinden config yönetimi
@@ -83,7 +83,7 @@ clily "node sürümünü göster" --run
 
 1. Doğal dilde isteğini yazarsın.
 2. Clily seçili modele tek bir shell komutu ürettirir.
-3. Üretilen komut yerel güvenlik kurallarından geçer.
+3. Üretilen komut aktif güvenlik modu ve yerel güvenlik kurallarıyla değerlendirilir.
 4. Komut, risk ve gerekçe ile birlikte önizleme gösterilir.
 5. Moduna göre onay ister veya komutu doğrudan çalıştırır.
 
@@ -100,6 +100,15 @@ Güvenlik modları:
 - `safe`: her zaman sor
 - `balanced`: güvenilenleri otomatik çalıştır, diğerlerini sor
 - `auto`: yerel bir kural engellemedikçe onay istemeden çalıştır
+- `expert`: yerel güvenlik kontrollerini kapatır ve modelden ham komut ister
+
+`expert` modu yerel `allowlist`, `warnlist` ve `denylist` denetimini kapatır. Yerel safety katmanı olmadan çalışmak isteyen kullanıcılar içindir. Doğrudan çalıştırma için yine `--run` gerekir.
+
+Mevcut publish kararlılığı notu:
+
+- `ai` sürümü `6.0.175` olarak sabitlendi
+- `google-logging-utils` `1.1.2` sürümüne override edildi
+- `@ai-sdk/provider-utils`, `@ai-sdk/google`, `@ai-sdk/groq` ve `@ai-sdk/openai` için `4.0.26` sürümüne override edildi
 
 Örnek kural yönetimi:
 
@@ -118,7 +127,10 @@ Yararlı komutlar:
 clily config show
 clily config path
 clily config doctor
+clily config set mode safe
+clily config set mode balanced
 clily config set mode auto
+clily config set mode expert
 clily config set provider.name groq
 clily config set provider.model openai/gpt-oss-20b
 clily config set provider.apiKey YOUR_KEY

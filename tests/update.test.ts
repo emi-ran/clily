@@ -98,7 +98,7 @@ test("maybePrintUpdateNotification prints once for the same version", async () =
   await withTempAppData(async () => {
     await fs.mkdir(path.dirname(getUpdateStatePath()), { recursive: true });
     await fs.writeFile(getUpdateStatePath(), `${JSON.stringify({
-      latestVersion: "0.1.3"
+      latestVersion: "9.9.9"
     }, null, 2)}\n`, "utf8");
 
     const originalLog = console.log;
@@ -127,7 +127,7 @@ test("maybePrintUpdateNotification prints once for the same version", async () =
     assert.match(lines[0], /A newer Clily version is available/);
 
     const state = await readUpdateState();
-    assert.equal(state.lastNotifiedVersion, "0.1.3");
+    assert.equal(state.lastNotifiedVersion, "9.9.9");
   });
 });
 

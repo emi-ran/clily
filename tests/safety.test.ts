@@ -60,3 +60,21 @@ test("evaluateSafety confirms high-risk commands outside lists", () => {
   assert.equal(result.shouldConfirm, true);
   assert.equal(result.match, "none");
 });
+
+test("evaluateSafety bypasses local checks in expert mode", () => {
+  const result = evaluateSafety(
+    createConfig({ mode: "expert" }),
+    createResult("rm -rf project", { riskLevel: "high", requiresConfirmation: true })
+  );
+
+  assert.equal(result.blocked, false);
+  assert.equal(result.shouldConfirm, false);
+  assert.equal(result.match, "none");
+});
+
+test("evaluateSafety still blocks empty commands in expert mode", () => {
+  const result = evaluateSafety(createConfig({ mode: "expert" }), createResult("   "));
+
+  assert.equal(result.blocked, true);
+  assert.equal(result.match, "denylist");
+});

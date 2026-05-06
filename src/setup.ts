@@ -25,6 +25,8 @@ function describeMode(mode: SafetyMode): string {
       return "Auto-run allowlist commands, confirm others.";
     case "auto":
       return "Run commands directly unless blocked locally.";
+    case "expert":
+      return "Disable local safety gating and ask the model for raw commands.";
   }
 }
 
@@ -68,6 +70,8 @@ function formatModeName(mode: SafetyMode): string {
       return "Balanced";
     case "auto":
       return "Auto";
+    case "expert":
+      return "Expert";
   }
 }
 
@@ -104,7 +108,7 @@ async function promptOptionalApiKey(options: {
   const value = await input({
     message: options.message,
     default: "",
-    transformer(currentValue) {
+    transformer(currentValue: string) {
       return currentValue.length === 0 ? pc.dim(placeholder) : currentValue;
     }
   });
@@ -250,7 +254,8 @@ export async function runSetup(): Promise<ClilyConfig> {
     choices: [
       { name: "Safe", value: "safe", description: describeMode("safe") },
       { name: "Balanced", value: "balanced", description: describeMode("balanced") },
-      { name: "Auto", value: "auto", description: describeMode("auto") }
+      { name: "Auto", value: "auto", description: describeMode("auto") },
+      { name: "Expert", value: "expert", description: describeMode("expert") }
     ],
     default: existingConfig.mode
   });
@@ -259,7 +264,7 @@ export async function runSetup(): Promise<ClilyConfig> {
   const savedApiKey = await getProviderApiKey(provider);
   const defaultModel = existingConfig.providers[provider].model || providerDefaults.model;
 
-  let apiKey = savedApiKey;
+  let apiKey = savedApiKey ?? "";
   if (savedApiKey) {
     apiKey = await promptOptionalApiKey({
       message: providerDefaults.apiKeyLabel,
@@ -301,7 +306,7 @@ export async function runSetup(): Promise<ClilyConfig> {
   const historyLimitValue = await input({
     message: "History limit (0 disables history)",
     default: String(existingConfig.history.historyLimit),
-    validate(value) {
+    validate(value: string) {
       const parsed = Number.parseInt(value, 10);
       return Number.isInteger(parsed) && parsed >= 0 ? true : "Enter a whole number >= 0";
     }

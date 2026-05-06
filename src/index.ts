@@ -32,11 +32,18 @@ program
   .description("Turn natural language into safer terminal commands")
   .addHelpText("after", [
     "",
+    "Safety modes:",
+    "  safe      Always ask before running",
+    "  balanced  Auto-run trusted commands, confirm others",
+    "  auto      Run without confirmation unless blocked by a local rule",
+    "  expert    Disable local safety gating and request raw commands",
+    "",
     "Examples:",
     "  clily \"git status\"",
     "  clily \"choco ile ruby kur\" --run",
     "  clily --setup",
     "  clily config show",
+    "  clily config set mode auto",
     "  clily config set history.historyLimit 10",
     "  clily safety allow add \"git status\"",
     "",
@@ -56,6 +63,15 @@ program
 configCommand
   .description("View or update saved Clily settings")
   .addHelpText("after", [
+    "",
+    "Mode values:",
+    "  safe | balanced | auto | expert",
+    "",
+    "Mode behavior:",
+    "  safe    Always confirm before execution",
+    "  balanced  Auto-run allowlist matches, confirm others",
+    "  auto    Skip confirmation unless a local rule or risk requires it",
+    "  expert  Bypass local safety checks and request raw model output",
     "",
     "Examples:",
     "  clily config show",
@@ -92,6 +108,20 @@ configCommand
   .description("Update one config value without rerunning setup")
   .argument("<path>", "Config path, for example mode or history.historyLimit")
   .argument("<value>", "New value")
+  .addHelpText("after", [
+    "",
+    "Supported paths:",
+    "  mode | provider.name | provider.model | provider.apiKey",
+    "  shell | privacy.maskSecrets | privacy.sendHistory | history.historyLimit",
+    "",
+    "Examples:",
+    "  clily config set mode safe",
+    "  clily config set mode balanced",
+    "  clily config set mode auto",
+    "  clily config set mode expert",
+    "  clily config set privacy.maskSecrets true",
+    "  clily config set history.historyLimit 10"
+  ].join("\n"))
   .action(async (path: string, value: string) => {
     const config = await updateConfigValue(path as Parameters<typeof updateConfigValue>[0], value);
     console.log(formatNotice("success", `Updated ${path}`));
@@ -101,6 +131,12 @@ configCommand
 safetyCommand
   .description("Manage local allowlist, warnlist, and denylist rules")
   .addHelpText("after", [
+    "",
+    "Rule behavior:",
+    "  allowlist  Trusted patterns",
+    "  warnlist   Require confirmation",
+    "  denylist   Always block",
+    "  expert     Ignores all three local rule lists",
     "",
     "Examples:",
     "  clily safety allow list",

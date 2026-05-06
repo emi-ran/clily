@@ -7,6 +7,7 @@ interface ProviderModule {
   generateCommand(options: {
     apiKey: string;
     model: string;
+    mode: ClilyConfig["mode"];
     context: CommandGenerationContext;
   }): Promise<GenerateCommandResult>;
 }
@@ -56,6 +57,7 @@ export async function generateCommand(config: ClilyConfig, context: CommandGener
     return provider.generateCommand({
       apiKey: config.provider.apiKey,
       model: config.provider.model,
+      mode: config.mode,
       context
     });
   } catch (error) {

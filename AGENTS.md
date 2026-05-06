@@ -10,7 +10,7 @@ This file is for coding agents working in this repository.
 - Module system: ESM (`"type": "module"`)
 - Entry point: `src/index.ts`
 - Output directory: `dist/`
-- Main purpose: turn natural language into a single shell command, apply local safety rules, and optionally run the command
+- Main purpose: turn natural language into a single shell command, apply mode-aware local safety rules, and optionally run the command
 
 ## Rule Files
 
@@ -67,6 +67,7 @@ This file is for coding agents working in this repository.
 - `src/lib/openai.ts`: OpenAI provider adapter and live model listing
 - `src/lib/openrouter.ts`: OpenRouter provider adapter and live model listing
 - `src/lib/provider.ts`: provider dispatch layer
+- `src/lib/provider-prompt.ts`: prompt and JSON-repair helpers for provider generation
 - `src/lib/provider-shared.ts`: shared AI SDK generation flow
 - `src/lib/safety.ts`: allowlist, warnlist, denylist logic
 - `src/lib/runner.ts`: run/cancel flow and command execution

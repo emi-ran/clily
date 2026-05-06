@@ -2,7 +2,7 @@ import { GoogleGenAI } from "@google/genai";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 
 import { generateCommandWithModel } from "./provider-shared.js";
-import type { CommandGenerationContext, GenerateCommandResult, ProviderModelInfo } from "../types.js";
+import type { CommandGenerationContext, GenerateCommandResult, ProviderModelInfo, SafetyMode } from "../types.js";
 
 export const geminiDefaultModel = "models/gemini-2.5-flash";
 
@@ -57,6 +57,7 @@ export async function listGeminiModels(apiKey: string): Promise<ProviderModelInf
 export async function generateGeminiCommand(options: {
   apiKey: string;
   model: string;
+  mode: SafetyMode;
   context: CommandGenerationContext;
 }): Promise<GenerateCommandResult> {
   const google = createGoogleGenerativeAI({ apiKey: options.apiKey });
@@ -64,6 +65,7 @@ export async function generateGeminiCommand(options: {
   return generateCommandWithModel({
     model: google.chat(options.model.replace(/^models\//, "")),
     providerLabel: "Gemini",
+    mode: options.mode,
     context: options.context,
     providerOptions: {
       google: {

@@ -49,3 +49,10 @@ test("force run does not skip confirmation for medium risk commands", () => {
     false
   );
 });
+
+test("force run skips confirmation in expert mode because local safety is bypassed", () => {
+  assert.equal(
+    canSkipConfirmationWithForceRun(true, createResult({ riskLevel: "low" }), createSafety({ match: "none", shouldConfirm: false })),
+    true
+  );
+});

@@ -1,4 +1,4 @@
-export type SafetyMode = "safe" | "balanced" | "auto";
+export type SafetyMode = "safe" | "balanced" | "auto" | "expert";
 
 export type ProviderName = "gemini" | "groq" | "openai" | "openrouter";
 
