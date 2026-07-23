@@ -44,8 +44,10 @@ Gereksinim: Node.js `>=20.11.0`
 npm install -g @emiran/clily
 ```
 
-Clily, zaman zaman npm üzerinde daha yeni bir sürüm olup olmadığını kontrol edebilir.
-Bunu kapatmak için `CLILY_DISABLE_UPDATE_CHECK=1` kullanabilirsin.
+Clily, normal komutları geciktirmeden en fazla 24 saatte bir npm üzerinde yeni
+sürüm kontrolü yapar. Güncelleme bulursa sonraki interaktif çalıştırmada güncelleme
+komutuyla birlikte tek seferlik bir bildirim gösterir. Kontrolü kapatmak için
+`CLILY_DISABLE_UPDATE_CHECK=1` kullanabilirsin.
 
 ## Hızlı Başlangıç
 
@@ -105,10 +107,12 @@ Clily üç yerel kural grubu kullanır:
 
 Güvenlik modları:
 
-- `safe`: her zaman sor
-- `balanced`: güvenilenleri otomatik çalıştır, diğerlerini sor
-- `auto`: yerel bir kural engellemedikçe onay istemeden çalıştır
-- `expert`: yerel güvenlik kontrollerini kapatır ve modelden ham komut ister
+`--run` kullanılmadığında bütün modlar önizleme eylem menüsünü göstermeye devam eder. Seçilen mod, yerel güvenlik denetimini ve `--run` seçeneğinin hangi durumlarda onayı atlayabileceğini belirler.
+
+- `safe`: `--run` verilse bile çalıştırmadan önce her zaman sorar
+- `balanced`: `--run` ile güvenli listedeki komutları doğrudan çalıştırabilir, diğerlerinde sorar
+- `auto`: `--run` ile düşük riskli komutları yerel bir kural engellemedikçe çalıştırır
+- `expert`: yerel güvenlik kontrollerini atlar ve modelden ham komut ister; `--run` yoksa yine sorar
 
 `expert` modu yerel `allowlist`, `warnlist` ve `denylist` denetimini kapatır. Yerel safety katmanı olmadan çalışmak isteyen kullanıcılar içindir. Doğrudan çalıştırma için yine `--run` gerekir.
 

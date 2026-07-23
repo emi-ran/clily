@@ -183,6 +183,8 @@ Record notable edits here so a future session can quickly resume.
 | 2026-06-18 | Antigravity | Prepend UTF-8 output encoding commands for Windows PowerShell and cmd shells in `runCommand` to prevent Unicode character corruption. |
 | 2026-06-19 | Antigravity | Switched spawned PowerShell execution in `runCommand` to use base64-encoded `-EncodedCommand` parameters, resolving command-line character translation and pipe encoding bugs for Turkish/Unicode on Windows. |
 | 2026-07-23 | Codex | Added a localized interactive settings menu, simplified help output, local Clily settings intents, canonical self-command validation, and run/edit/copy/cancel preview actions. |
+| 2026-07-23 | Codex | Clarified safety mode versus `--run` behavior, made Safe confirmation strict, fixed Turkish mode labels, and added Back navigation to settings submenus. |
+| 2026-07-23 | Codex | Prepared the backward-compatible settings and CLI improvements as version `0.3.0`, localized the cached npm update notice, and refreshed release documentation. |
 
 ## Notes
 

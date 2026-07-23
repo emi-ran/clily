@@ -17,7 +17,6 @@ import {
   formatModeName,
   formatProviderName,
   promptMode,
-  promptPrivacyConfiguration,
   promptProviderConfiguration,
   runSetup
 } from "./setup.js";
@@ -84,14 +83,19 @@ export async function runSettings(): Promise<ClilyConfig> {
     }
 
     if (action === "language") {
-      const lang = await select<ClilyConfig["lang"]>({
+      const lang = await select<ClilyConfig["lang"] | "back">({
         message: t.settings.language,
         choices: [
           { name: "English", value: "en" },
-          { name: "Türkçe", value: "tr" }
+          { name: "Türkçe", value: "tr" },
+          { name: t.settings.back, value: "back" }
         ],
         default: config.lang
       });
+      if (lang === "back") {
+        continue;
+      }
+
       config = await updateConfigValue("lang", lang);
       setLanguage(lang);
       console.log(formatNotice("success", getLocale().settings.saved));
@@ -99,7 +103,11 @@ export async function runSettings(): Promise<ClilyConfig> {
     }
 
     if (action === "provider-model") {
-      const provider = await promptProviderConfiguration(config);
+      const provider = await promptProviderConfiguration(config, t.settings.back);
+      if (!provider) {
+        continue;
+      }
+
       config = createConfig({
         ...config,
         provider,
@@ -116,21 +124,18 @@ export async function runSettings(): Promise<ClilyConfig> {
     }
 
     if (action === "safety-mode") {
-      const mode = await promptMode(config.mode);
+      const mode = await promptMode(config.mode, t.settings.back);
+      if (!mode) {
+        continue;
+      }
+
       config = await updateConfigValue("mode", mode);
       console.log(formatNotice("success", getLocale().settings.saved));
       continue;
     }
 
     if (action === "privacy-history") {
-      const context = await promptPrivacyConfiguration(config.privacy, config.history);
-      config = createConfig({
-        ...config,
-        privacy: context.privacy,
-        history: context.history
-      });
-      await saveConfig(config);
-      console.log(formatNotice("success", getLocale().settings.saved));
+      config = await runPrivacySettings(config);
       continue;
     }
 
@@ -140,6 +145,82 @@ export async function runSettings(): Promise<ClilyConfig> {
     }
 
     console.log(formatConfig(config));
+  }
+}
+
+async function runPrivacySettings(config: ClilyConfig): Promise<ClilyConfig> {
+  while (true) {
+    const t = getLocale();
+    const keys = t.format.configKeys;
+    const action = await select<"mask-secrets" | "send-history" | "history-limit" | "back">({
+      message: t.settings.privacyHistory,
+      choices: [
+        {
+          name: keys.maskSecrets,
+          value: "mask-secrets",
+          description: translate(t.settings.currentValue, { value: String(config.privacy.maskSecrets) })
+        },
+        {
+          name: keys.sendHistory,
+          value: "send-history",
+          description: translate(t.settings.currentValue, { value: String(config.privacy.sendHistory) })
+        },
+        {
+          name: keys.historyLimit,
+          value: "history-limit",
+          description: translate(t.settings.currentValue, { value: config.history.historyLimit })
+        },
+        { name: t.settings.back, value: "back" }
+      ]
+    });
+
+    if (action === "back") {
+      return config;
+    }
+
+    if (action === "history-limit") {
+      const value = await input({
+        message: t.settings.historyLimitPrompt,
+        validate(inputValue: string) {
+          if (!inputValue.trim()) {
+            return true;
+          }
+
+          const parsed = Number.parseInt(inputValue, 10);
+          return Number.isInteger(parsed) && parsed >= 0 ? true : t.setup.historyLimitValidate;
+        }
+      });
+      if (!value.trim()) {
+        continue;
+      }
+
+      config = await updateConfigValue("history.historyLimit", value);
+      console.log(formatNotice("success", t.settings.saved));
+      continue;
+    }
+
+    const currentValue = action === "mask-secrets"
+      ? config.privacy.maskSecrets
+      : config.privacy.sendHistory;
+    const booleanLabels = action === "mask-secrets"
+      ? t.choices.maskSecrets
+      : t.choices.sendHistory;
+    const value = await select<boolean | "back">({
+      message: action === "mask-secrets" ? keys.maskSecrets : keys.sendHistory,
+      choices: [
+        { name: booleanLabels.true, value: true },
+        { name: booleanLabels.false, value: false },
+        { name: t.settings.back, value: "back" }
+      ],
+      default: currentValue
+    });
+    if (value === "back") {
+      continue;
+    }
+
+    const path = action === "mask-secrets" ? "privacy.maskSecrets" : "privacy.sendHistory";
+    config = await updateConfigValue(path, String(value));
+    console.log(formatNotice("success", t.settings.saved));
   }
 }
 

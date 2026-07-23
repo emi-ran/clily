@@ -111,10 +111,10 @@ export const en = {
       tr: "Türkçe"
     },
     mode: {
-      safe: "Always ask before running commands.",
-      balanced: "Auto-run allowlist commands, confirm others.",
-      auto: "Run commands directly unless blocked locally.",
-      expert: "Disable local safety gating and ask the model for raw commands."
+      safe: "Always asks, even with --run.",
+      balanced: "With --run: allowlist runs directly; everything else asks.",
+      auto: "With --run: low-risk commands run unless locally blocked.",
+      expert: "Local filters are off; without --run, it still asks."
     },
     maskSecrets: {
       true: "Mask secrets",
@@ -224,7 +224,13 @@ export const en = {
     back: "Back",
     patternPrompt: "Pattern",
     noRules: "There are no rules to remove.",
-    selectRule: "Select the rule to remove"
+    selectRule: "Select the rule to remove",
+    historyLimitPrompt: "New history limit (leave empty to go back)"
+  },
+  update: {
+    available: "A newer Clily version is available: {currentVersion} -> {latestVersion}",
+    npmInstall: "Update with npm: npm install -g {packageName}@latest",
+    otherInstall: "Otherwise update Clily using your original installation method."
   },
   prompt: {
     languageInstruction: "You must generate the intent, reason, and warnings in English."

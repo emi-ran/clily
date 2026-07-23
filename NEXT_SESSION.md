@@ -4,6 +4,7 @@ Use this file to quickly resume work on `clily` in a new chat.
 
 ## Current Project State
 
+- Package metadata is prepared for the `0.3.0` npm release
 - Core CLI is working
 - Setup wizard is working
 - Provider generation now uses AI SDK adapters with lazy-loaded provider modules
@@ -17,7 +18,7 @@ Use this file to quickly resume work on `clily` in a new chat.
 - API keys are stored in an encrypted local secrets file
 - Basic test setup is now available via `npm run test`
 - Plaintext `provider.apiKey` in `config.json` is intentionally rejected
-- A cached npm update check now runs in the background and can be disabled with `CLILY_DISABLE_UPDATE_CHECK=1`
+- A localized cached npm update check runs in the background and can be disabled with `CLILY_DISABLE_UPDATE_CHECK=1`
 
 ## Important Files
 
@@ -91,7 +92,7 @@ npm run dev -- --help
 ## Suggested Prompt For The Next Chat
 
 ```text
-Projeye `C:\Users\enes\Desktop\clily` klasorunde devam edelim. Once `PROJECT_PLAN.md`, `NEXT_SESSION.md` ve `README.md` dosyalarini oku. Sonra mevcut durumu kisaca ozetle ve plandaki bir sonraki mantikli adimi uygula. Kod degisikligi yaparsan `npm run check` ve `npm run build` calistir. Mevcut davranisi bozma, mevcut CLI komut yapisina sadik kal.
+Clily repo klasorunde projeye devam edelim. Once `PROJECT_PLAN.md`, `NEXT_SESSION.md` ve `README.md` dosyalarini oku. Sonra mevcut durumu kisaca ozetle ve plandaki bir sonraki mantikli adimi uygula. Kod degisikligi yaparsan `npm run check` ve `npm run build` calistir. Mevcut davranisi bozma, mevcut CLI komut yapisina sadik kal.
 ```
 
 ## Reminder

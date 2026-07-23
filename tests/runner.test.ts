@@ -29,9 +29,20 @@ function createSafety(overrides: Partial<SafetyEvaluation> = {}): SafetyEvaluati
   };
 }
 
-test("force run skips confirmation for low-risk commands outside warnlist", () => {
+test("force run does not skip confirmation when the active mode requires it", () => {
   assert.equal(
     canSkipConfirmationWithForceRun(true, createResult({ riskLevel: "low" }), createSafety({ match: "none" })),
+    false
+  );
+});
+
+test("force run skips confirmation for low-risk commands when the active mode allows it", () => {
+  assert.equal(
+    canSkipConfirmationWithForceRun(
+      true,
+      createResult({ riskLevel: "low" }),
+      createSafety({ match: "allowlist", shouldConfirm: false })
+    ),
     true
   );
 });

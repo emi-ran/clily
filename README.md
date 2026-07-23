@@ -44,8 +44,10 @@ Requirements: Node.js `>=20.11.0`
 npm install -g @emiran/clily
 ```
 
-Clily may occasionally check whether a newer npm version is available.
-Disable this with `CLILY_DISABLE_UPDATE_CHECK=1`.
+Clily checks npm for a newer version at most once every 24 hours without delaying
+normal commands. If an update is found, it shows a one-time notice on the next
+interactive run with the update command. Disable the check with
+`CLILY_DISABLE_UPDATE_CHECK=1`.
 
 ## Quick Start
 
@@ -105,10 +107,12 @@ Clily uses three local rule groups:
 
 Safety modes:
 
-- `safe`: always ask before running
-- `balanced`: allow trusted commands to auto-run, confirm others
-- `auto`: run commands without confirmation unless a local rule blocks them
-- `expert`: bypass local safety checks and ask the model for raw commands
+Without `--run`, every mode still shows the preview action menu. The selected mode controls local safety enforcement and whether `--run` may skip confirmation.
+
+- `safe`: always ask before running, including when `--run` is supplied
+- `balanced`: with `--run`, allow trusted allowlist commands to run directly; confirm others
+- `auto`: with `--run`, run low-risk commands unless a local rule blocks them
+- `expert`: bypass local safety checks and ask the model for raw commands; without `--run`, still ask
 
 `expert` mode disables local `allowlist`, `warnlist`, and `denylist` enforcement. It is intended for users who explicitly want no local safety gate. The CLI still requires `--run` for direct execution.
 

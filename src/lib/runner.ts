@@ -87,7 +87,7 @@ export function canSkipConfirmationWithForceRun(
     return false;
   }
 
-  if (safety.match === "warnlist" || safety.match === "denylist") {
+  if (safety.shouldConfirm || safety.match === "warnlist" || safety.match === "denylist") {
     return false;
   }
 

@@ -5,6 +5,7 @@ import pc from "picocolors";
 import { z } from "zod";
 
 import { getConfigDir, getUpdateStatePath } from "../config/paths.js";
+import { getLocale, translate } from "./i18n.js";
 import { formatNotice } from "./ui.js";
 
 const require = createRequire(import.meta.url);
@@ -126,10 +127,14 @@ export function getUpdateNotification(options: {
     return null;
   }
 
+  const t = getLocale();
   return [
-    formatNotice("info", `A newer Clily version is available: ${options.currentVersion} -> ${latestVersion}`),
-    pc.dim(`If you installed with npm: npm install -g ${options.packageName}@latest`),
-    pc.dim("Otherwise update Clily using your original installation method.")
+    formatNotice("info", translate(t.update.available, {
+      currentVersion: options.currentVersion,
+      latestVersion
+    })),
+    pc.dim(translate(t.update.npmInstall, { packageName: options.packageName })),
+    pc.dim(t.update.otherInstall)
   ].join("\n");
 }
 

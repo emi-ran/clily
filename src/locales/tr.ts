@@ -113,10 +113,10 @@ export const tr: LocaleType = {
       tr: "Türkçe"
     },
     mode: {
-      safe: "Komutları çalıştırmadan önce her zaman sor.",
-      balanced: "Güvenli listedeki komutları otomatik çalıştır, diğerlerini onayla.",
-      auto: "Bir yerel kural veya risk engellemedikçe komutları doğrudan çalıştır.",
-      expert: "Yerel güvenlik filtrelerini kapat ve modelden doğrudan ham komut iste."
+      safe: "--run verilse bile her zaman sorar.",
+      balanced: "--run ile allowlist doğrudan çalışır; diğerlerinde sorar.",
+      auto: "--run ile düşük riskli komutlar engel yoksa doğrudan çalışır.",
+      expert: "Yerel filtreler kapalıdır; --run yoksa yine sorar."
     },
     maskSecrets: {
       true: "Gizli bilgileri maskele",
@@ -226,7 +226,13 @@ export const tr: LocaleType = {
     back: "Geri",
     patternPrompt: "Şablon",
     noRules: "Kaldırılabilecek bir kural yok.",
-    selectRule: "Kaldırılacak kuralı seçin"
+    selectRule: "Kaldırılacak kuralı seçin",
+    historyLimitPrompt: "Yeni geçmiş sınırı (geri dönmek için boş bırakın)"
+  },
+  update: {
+    available: "Yeni bir Clily sürümü var: {currentVersion} -> {latestVersion}",
+    npmInstall: "npm ile güncelle: npm install -g {packageName}@latest",
+    otherInstall: "Başka bir yöntemle kurduysanız aynı yöntemle Clily'yi güncelleyin."
   },
   prompt: {
     languageInstruction: "You must generate the intent, reason, and warnings in Turkish."

@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { getUpdateStatePath } from "../src/config/paths.ts";
+import { setLanguage } from "../src/lib/i18n.ts";
 import {
   getUpdateNotification,
   isUpdateCheckEnabled,
@@ -82,6 +83,7 @@ test("refreshUpdateState skips network calls while cache is fresh", async () => 
 });
 
 test("getUpdateNotification returns a message for a newer version", () => {
+  setLanguage("en");
   const notice = getUpdateNotification({
     state: {
       latestVersion: "0.1.2"
@@ -92,6 +94,25 @@ test("getUpdateNotification returns a message for a newer version", () => {
 
   assert.match(notice ?? "", /0\.1\.1 -> 0\.1\.2/);
   assert.match(notice ?? "", /npm install -g @emiran\/clily@latest/);
+});
+
+test("getUpdateNotification uses the selected language", () => {
+  setLanguage("tr");
+
+  try {
+    const notice = getUpdateNotification({
+      state: {
+        latestVersion: "0.3.0"
+      },
+      currentVersion: "0.2.0",
+      packageName: "@emiran/clily"
+    });
+
+    assert.match(notice ?? "", /Yeni bir Clily sürümü var/);
+    assert.match(notice ?? "", /npm ile güncelle/);
+  } finally {
+    setLanguage("en");
+  }
 });
 
 test("maybePrintUpdateNotification prints once for the same version", async () => {
