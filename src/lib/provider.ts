@@ -1,4 +1,5 @@
 import { toUserFacingProviderError } from "./provider-error.js";
+import { validateGeneratedClilyCommand } from "./cli-catalog.js";
 import type { ClilyConfig, CommandGenerationContext, GenerateCommandResult, ProviderModelInfo, ProviderName } from "../types.js";
 
 interface ProviderModule {
@@ -52,9 +53,10 @@ export async function generateCommand(config: ClilyConfig, context: CommandGener
     throw new Error(`No API key found. Run \`clily --setup\` to configure ${config.provider.name}.`);
   }
 
+  let result: GenerateCommandResult;
   try {
     const provider = await providerModules[config.provider.name]();
-    return provider.generateCommand({
+    result = await provider.generateCommand({
       apiKey: config.provider.apiKey,
       model: config.provider.model,
       mode: config.mode,
@@ -63,6 +65,16 @@ export async function generateCommand(config: ClilyConfig, context: CommandGener
   } catch (error) {
     throw toUserFacingProviderError(error, config.provider.name);
   }
+
+  const validation = validateGeneratedClilyCommand(result.command);
+  if (validation.error) {
+    throw new Error(validation.error);
+  }
+
+  return {
+    ...result,
+    command: validation.command
+  };
 }
 
 export async function listProviderModels(provider: ProviderName, apiKey: string): Promise<ProviderModelInfo[]> {

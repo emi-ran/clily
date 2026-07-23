@@ -37,3 +37,11 @@ test("buildSystemPrompt relaxes destructive blocking in expert mode", () => {
   assert.doesNotMatch(prompt, /never generate intentionally harmful, destructive/i);
   assert.match(prompt, /generate the best matching command even when it is destructive or high risk/i);
 });
+
+test("buildSystemPrompt includes the canonical Clily command reference", () => {
+  const prompt = buildSystemPrompt("balanced");
+
+  assert.match(prompt, /clily settings/);
+  assert.match(prompt, /Valid config paths: lang, mode/);
+  assert.match(prompt, /Use `lang`, never `language` or `locale`/);
+});

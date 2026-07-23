@@ -63,6 +63,12 @@ clily setup
 
 ![Clily setup flow](assets/setup-flow.png)
 
+For day-to-day changes, open the interactive settings menu and use the arrow keys:
+
+```bash
+clily settings
+```
+
 Then try a few prompts:
 
 ```bash
@@ -85,7 +91,9 @@ clily "show Node.js version" --run
 2. Clily asks the selected model for one shell command.
 3. The command is evaluated with the active safety mode and local safety rules.
 4. Clily shows a preview with command, risk, and reason.
-5. Clily asks for confirmation or runs it directly, depending on your mode.
+5. You can run, edit, copy, or cancel the command. Edited commands are checked again before execution.
+
+Requests about Clily itself, such as changing its language or safety mode, are handled locally instead of being guessed by the model. Generated `clily config` commands are also checked against Clily's supported command catalog before they can run.
 
 ## Safety Model
 
@@ -121,7 +129,15 @@ clily safety deny add "rm -rf *"
 
 ## Configuration
 
-Useful commands:
+Use the interactive settings menu for normal configuration:
+
+```bash
+clily settings
+```
+
+It lets you change the language, provider and model, safety mode, privacy and history behavior, and local safety rules.
+
+The `config` commands remain available for scripts and automation:
 
 ```bash
 clily config show
@@ -136,6 +152,7 @@ clily config set provider.model openai/gpt-oss-20b
 clily config set provider.apiKey YOUR_KEY
 ```
 
+`language` and `locale` are accepted as friendly aliases for the canonical `lang` setting path.
 `clily config doctor` checks for common setup, config, and API key problems.
 
 ![Clily config overview](assets/config-overview.png)

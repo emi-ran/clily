@@ -39,7 +39,7 @@ export async function loadHistoryContext(config: ClilyConfig): Promise<string[]>
   const shellHistory = await loadShellHistory(config);
   const localHistory = await loadLocalCommandHistory(config);
 
-  return dedupeHistory([...shellHistory, ...localHistory]).slice(-config.history.historyLimit);
+  return dedupeHistory([...localHistory, ...shellHistory]).slice(-config.history.historyLimit);
 }
 
 export async function saveCommandHistory(config: ClilyConfig, command: string): Promise<void> {

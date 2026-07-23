@@ -47,29 +47,15 @@ export async function saveLastExecution(config: ClilyConfig, record: CommandExec
   await fs.writeFile(getSessionPath(), `${JSON.stringify(safeRecord, null, 2)}\n`, "utf8");
 }
 
-export async function loadSessionContext(config: ClilyConfig): Promise<string[]> {
+export async function loadSessionRecord(config: ClilyConfig): Promise<CommandExecutionRecord | null> {
   if (!config.privacy.sendHistory || config.history.historyLimit === 0) {
-    return [];
+    return null;
   }
 
   try {
     const raw = await fs.readFile(getSessionPath(), "utf8");
-    const parsed = executionRecordSchema.parse(JSON.parse(raw));
-    const context = [
-      `Last command: ${parsed.command}`,
-      `Last exit code: ${parsed.exitCode}`
-    ];
-
-    if (parsed.stdout) {
-      context.push(`Last stdout: ${parsed.stdout}`);
-    }
-
-    if (parsed.stderr) {
-      context.push(`Last stderr: ${parsed.stderr}`);
-    }
-
-    return context;
+    return executionRecordSchema.parse(JSON.parse(raw));
   } catch {
-    return [];
+    return null;
   }
 }

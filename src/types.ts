@@ -32,6 +32,7 @@ export interface SafetyLists {
 }
 
 export interface ClilyConfig {
+  lang: "en" | "tr";
   mode: SafetyMode;
   provider: ProviderConfig;
   providers: ProviderProfiles;
@@ -81,6 +82,8 @@ export interface CommandGenerationContext {
   os: string;
   shell: ShellName;
   history: string[];
+  session?: CommandExecutionRecord;
+  lang: "en" | "tr";
 }
 
 export interface CommandExecutionRecord {

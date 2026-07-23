@@ -24,7 +24,7 @@ export async function generateCommandWithModel(options: {
   mode: SafetyMode;
   providerOptions?: Parameters<typeof generateObject>[0]["providerOptions"];
 }): Promise<GenerateCommandResult> {
-  const system = buildSystemPrompt(options.mode);
+  const system = buildSystemPrompt(options.mode, options.context.lang);
   const prompt = buildUserPrompt(options.context);
 
   try {

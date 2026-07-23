@@ -63,6 +63,12 @@ clily setup
 
 ![Clily setup akışı](assets/setup-flow.png)
 
+Günlük ayar değişiklikleri için ok tuşlarıyla kullanılan interaktif menüyü aç:
+
+```bash
+clily settings
+```
+
 Sonra deneyebilirsin:
 
 ```bash
@@ -85,7 +91,9 @@ clily "node sürümünü göster" --run
 2. Clily seçili modele tek bir shell komutu ürettirir.
 3. Üretilen komut aktif güvenlik modu ve yerel güvenlik kurallarıyla değerlendirilir.
 4. Komut, risk ve gerekçe ile birlikte önizleme gösterilir.
-5. Moduna göre onay ister veya komutu doğrudan çalıştırır.
+5. Komutu çalıştırabilir, düzenleyebilir, panoya kopyalayabilir veya iptal edebilirsin. Düzenlenen komut çalıştırılmadan önce yeniden denetlenir.
+
+Clily'nin dilini veya güvenlik modunu değiştirmek gibi Clily'nin kendisiyle ilgili istekler modele tahmin ettirilmeden yerel olarak işlenir. Modelin ürettiği `clily config` komutları da çalıştırılmadan önce Clily'nin desteklediği komut kataloğuna göre doğrulanır.
 
 ## Güvenlik Modeli
 
@@ -121,7 +129,15 @@ clily safety deny add "rm -rf *"
 
 ## Konfigürasyon
 
-Yararlı komutlar:
+Normal ayarlar için interaktif menüyü kullan:
+
+```bash
+clily settings
+```
+
+Bu menüden dil, sağlayıcı ve model, güvenlik modu, gizlilik ve geçmiş davranışı ile yerel güvenlik kuralları değiştirilebilir.
+
+`config` komutları script ve otomasyon kullanımı için korunur:
 
 ```bash
 clily config show
@@ -136,6 +152,7 @@ clily config set provider.model openai/gpt-oss-20b
 clily config set provider.apiKey YOUR_KEY
 ```
 
+`language` ve `locale`, standart `lang` ayar yolunun kullanıcı dostu alias'ları olarak kabul edilir.
 `clily config doctor`, kurulum, config ve API key ile ilgili yaygın sorunları kontrol eder.
 
 ![Clily config görünümü](assets/config-overview.png)

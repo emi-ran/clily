@@ -15,13 +15,32 @@ import { detectOsLabel, detectShell } from "./lib/detect.js";
 import { formatConfig, formatConfigDoctor, formatSafetyList } from "./lib/format.js";
 import { loadHistoryContext, saveCommandHistory } from "./lib/history.js";
 import { generateCommand } from "./lib/provider.js";
-import { printCommandPreview, runCommand, shouldRunCommand } from "./lib/runner.js";
+import {
+  chooseCommandAction,
+  copyCommandToClipboard,
+  printCommandPreview,
+  runCommand
+} from "./lib/runner.js";
 import { evaluateSafety } from "./lib/safety.js";
-import { loadSessionContext, saveLastExecution } from "./lib/session.js";
+import { loadSessionRecord, saveLastExecution } from "./lib/session.js";
 import { formatNotice } from "./lib/ui.js";
 import { maybePrintUpdateNotification, refreshUpdateStateInBackground } from "./lib/update.js";
+import { getLanguage, getLocale, setLanguage, translate } from "./lib/i18n.js";
+import { runSettings, tryHandleLocalClilyRequest } from "./settings.js";
 import { runSetup } from "./setup.js";
 import type { ClilyConfig } from "./types.js";
+
+let initialLang: "en" | "tr" = "en";
+try {
+  if (await configExists()) {
+    const config = await loadConfig();
+    initialLang = config.lang || "en";
+  }
+} catch {
+  initialLang = "en";
+}
+setLanguage(initialLang);
+const t = getLocale();
 
 const program = new Command();
 const configCommand = program.command("config");
@@ -29,131 +48,84 @@ const safetyCommand = program.command("safety");
 
 program
   .name("clily")
-  .description("Turn natural language into safer terminal commands")
-  .addHelpText("after", [
-    "",
-    "Safety modes:",
-    "  safe      Always ask before running",
-    "  balanced  Auto-run trusted commands, confirm others",
-    "  auto      Run without confirmation unless blocked by a local rule",
-    "  expert    Disable local safety gating and request raw commands",
-    "",
-    "Examples:",
-    "  clily \"git status\"",
-    "  clily \"choco ile ruby kur\" --run",
-    "  clily --setup",
-    "  clily config show",
-    "  clily config set mode auto",
-    "  clily config set history.historyLimit 10",
-    "  clily safety allow add \"git status\"",
-    "",
-    "Common config keys:",
-    "  mode | provider.name | provider.model | provider.apiKey",
-    "  shell | privacy.maskSecrets | privacy.sendHistory | history.historyLimit"
-  ].join("\n"))
+  .description(t.cli.description)
+  .addHelpText("after", t.cli.helpAfter)
   .showHelpAfterError();
 
 program
   .command("setup")
-  .description("Run the interactive setup wizard again")
+  .description(t.cli.setupDescription)
   .action(async () => {
     await runSetup();
   });
 
+program
+  .command("settings")
+  .description(t.cli.settingsDescription)
+  .action(async () => {
+    await runSettings();
+  });
+
 configCommand
-  .description("View or update saved Clily settings")
-  .addHelpText("after", [
-    "",
-    "Mode values:",
-    "  safe | balanced | auto | expert",
-    "",
-    "Mode behavior:",
-    "  safe    Always confirm before execution",
-    "  balanced  Auto-run allowlist matches, confirm others",
-    "  auto    Skip confirmation unless a local rule or risk requires it",
-    "  expert  Bypass local safety checks and request raw model output",
-    "",
-    "Examples:",
-    "  clily config show",
-    "  clily config doctor",
-    "  clily config path",
-    "  clily config set mode auto",
-    "  clily config set privacy.sendHistory false",
-    "  clily config set history.historyLimit 5"
-  ].join("\n"))
+  .description(t.cli.configDescription)
+  .addHelpText("after", t.cli.configHelpAfter)
+  .action(async () => {
+    await runSettings();
+  });
 
 configCommand
   .command("doctor")
-  .description("Run basic config and secret storage health checks")
+  .description(t.cli.doctorDescription)
   .action(async () => {
     console.log(formatConfigDoctor(await inspectConfigDoctor()));
   });
 
 configCommand
   .command("show")
-  .description("Print the current config in a readable format")
+  .description(t.cli.showDescription)
   .action(async () => {
     console.log(formatConfig(await requireConfig()));
   });
 
 configCommand
   .command("path")
-  .description("Show where the config file is stored")
+  .description(t.cli.pathDescription)
   .action(() => {
     console.log(formatNotice("info", getConfigPath()));
   });
 
 configCommand
   .command("set")
-  .description("Update one config value without rerunning setup")
-  .argument("<path>", "Config path, for example mode or history.historyLimit")
-  .argument("<value>", "New value")
-  .addHelpText("after", [
-    "",
-    "Supported paths:",
-    "  mode | provider.name | provider.model | provider.apiKey",
-    "  shell | privacy.maskSecrets | privacy.sendHistory | history.historyLimit",
-    "",
-    "Examples:",
-    "  clily config set mode safe",
-    "  clily config set mode balanced",
-    "  clily config set mode auto",
-    "  clily config set mode expert",
-    "  clily config set privacy.maskSecrets true",
-    "  clily config set history.historyLimit 10"
-  ].join("\n"))
+  .description(t.cli.setDescription)
+  .argument("<path>", t.cli.configPathArgument)
+  .argument("<value>", t.cli.configValueArgument)
+  .addHelpText("after", t.cli.setHelpAfter)
   .action(async (path: string, value: string) => {
-    const config = await updateConfigValue(path as Parameters<typeof updateConfigValue>[0], value);
-    console.log(formatNotice("success", `Updated ${path}`));
+    const previousLanguage = getLanguage();
+    const config = await updateConfigValue(path, value);
+    if (config.lang !== previousLanguage) {
+      setLanguage(config.lang);
+      const newT = getLocale();
+      console.log(formatNotice("success", translate(newT.cli.langRestored, { lang: config.lang })));
+    } else {
+      console.log(formatNotice("success", translate(t.cli.successUpdate, { path })));
+    }
     console.log(formatConfig(config));
   });
 
 safetyCommand
-  .description("Manage local allowlist, warnlist, and denylist rules")
-  .addHelpText("after", [
-    "",
-    "Rule behavior:",
-    "  allowlist  Trusted patterns",
-    "  warnlist   Require confirmation",
-    "  denylist   Always block",
-    "  expert     Ignores all three local rule lists",
-    "",
-    "Examples:",
-    "  clily safety allow list",
-    "  clily safety allow add \"git status\"",
-    "  clily safety warn add \"docker rm *\"",
-    "  clily safety deny remove \"rm -rf *\""
-  ].join("\n"));
+  .description(t.cli.safetyDescription)
+  .addHelpText("after", t.cli.safetyHelpAfter);
 
 addSafetyCommands(safetyCommand, "allow", "allowlist");
 addSafetyCommands(safetyCommand, "warn", "warnlist");
 addSafetyCommands(safetyCommand, "deny", "denylist");
 
 program
-  .argument("[request...]", "Natural language request to convert into a command")
-  .option("--setup", "Run the setup wizard before doing anything else")
-  .option("--show-config", "Print the config file path and exit")
-  .option("--run", "Run the generated command when local safety rules allow it")
+  .argument("[request...]", t.cli.requestArgument)
+  .option("--setup", t.cli.setupOption)
+  .option("--show-config", t.cli.showConfigOption)
+  .option("--run", t.cli.runOption)
   .action(async (requestParts: string[], options: { setup?: boolean; showConfig?: boolean; run?: boolean }) => {
     if (options.showConfig) {
       console.log(formatNotice("info", getConfigPath()));
@@ -171,8 +143,14 @@ program
       return;
     }
 
+    if (await tryHandleLocalClilyRequest(request)) {
+      return;
+    }
+
     await handlePrompt(request, options.run ?? false);
   });
+
+configureLocalizedHelp(program);
 
 await maybePrintUpdateNotification();
 refreshUpdateStateInBackground();
@@ -192,37 +170,65 @@ program.parseAsync(process.argv).catch((error: unknown) => {
 
 async function handlePrompt(request: string, forceRun: boolean): Promise<void> {
   const config = await loadConfig();
-  const history = [
-    ...(await loadHistoryContext(config)),
-    ...(await loadSessionContext(config))
-  ];
+  const history = await loadHistoryContext(config);
+  const session = await loadSessionRecord(config);
+  const t = getLocale();
 
-  const result = await generateCommand(config, {
+  let result = await generateCommand(config, {
     request,
     os: detectOsLabel(),
     shell: config.shell || detectShell(),
-    history
+    history,
+    session: session ?? undefined,
+    lang: config.lang || "en"
   });
 
   const shell = config.shell || detectShell();
-  const safety = evaluateSafety(config, result);
-  printCommandPreview(result, safety);
+  while (true) {
+    const safety = evaluateSafety(config, result);
+    printCommandPreview(result, safety);
 
-  if (safety.blocked) {
-    console.log(formatNotice("error", `Blocked: ${safety.reason}`));
-    return;
-  }
+    if (safety.blocked) {
+      console.log(formatNotice("error", translate(t.safety.errorBlocked, { reason: safety.reason })));
+      return;
+    }
 
-  const shouldRun = await shouldRunCommand({
-    forceRun,
-    shell,
-    result,
-    safety
-  });
+    const action = await chooseCommandAction({
+      forceRun,
+      shell,
+      result,
+      safety
+    });
 
-  if (!shouldRun) {
-    console.log(formatNotice("warning", "Cancelled."));
-    return;
+    if (action.type === "cancel") {
+      console.log(formatNotice("warning", t.cli.cancelled));
+      return;
+    }
+
+    if (action.type === "copy") {
+      try {
+        await copyCommandToClipboard(result.command);
+        console.log(formatNotice("success", t.runner.copiedNotice));
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.log(formatNotice("error", translate(t.runner.clipboardError, { error: message })));
+        process.exitCode = 1;
+      }
+      return;
+    }
+
+    if (action.type === "edit") {
+      result = {
+        ...result,
+        command: action.command,
+        requiresConfirmation: true,
+        riskLevel: "high",
+        reason: t.runner.editedReason
+      };
+      continue;
+    }
+
+    break;
   }
 
   const execution = await runCommand(result.command, shell);
@@ -235,11 +241,12 @@ async function handlePrompt(request: string, forceRun: boolean): Promise<void> {
 }
 
 function addSafetyCommands(parent: Command, name: "allow" | "warn" | "deny", key: keyof ClilyConfig["safety"]): void {
-  const safetyCommand = parent.command(name).description(`Manage the ${key} entries`);
+  const t = getLocale();
+  const safetyCommand = parent.command(name).description(translate(t.cli[`${name}Description` as keyof typeof t.cli] || "", { key }));
 
   safetyCommand
     .command("list")
-    .description(`List all ${key} patterns`)
+    .description(translate(t.cli.listDescription, { key }))
     .action(async () => {
       const config = await requireConfig();
       console.log(formatSafetyList(key, config.safety[key]));
@@ -247,21 +254,43 @@ function addSafetyCommands(parent: Command, name: "allow" | "warn" | "deny", key
 
   safetyCommand
     .command("add")
-    .description(`Add a pattern to ${key}`)
-    .argument("<pattern>", "Pattern to add")
+    .description(translate(t.cli.addDescription, { key }))
+    .argument("<pattern>", t.cli.patternArgument)
     .action(async (pattern: string) => {
       const config = await addSafetyPattern(key, pattern);
-      console.log(formatNotice("success", `Added to ${key}: ${pattern}`));
+      console.log(formatNotice("success", translate(t.cli.addedTo, { key, pattern })));
       console.log(formatSafetyList(key, config.safety[key]));
     });
 
   safetyCommand
     .command("remove")
-    .description(`Remove a pattern from ${key}`)
-    .argument("<pattern>", "Pattern to remove")
+    .description(translate(t.cli.removeDescription, { key }))
+    .argument("<pattern>", t.cli.patternArgument)
     .action(async (pattern: string) => {
       const config = await removeSafetyPattern(key, pattern);
-      console.log(formatNotice("success", `Removed from ${key}: ${pattern}`));
+      console.log(formatNotice("success", translate(t.cli.removedFrom, { key, pattern })));
       console.log(formatSafetyList(key, config.safety[key]));
     });
+}
+
+function configureLocalizedHelp(command: Command): void {
+  const headings: Record<string, string> = {
+    "Usage:": t.cli.usageHeading,
+    "Arguments:": t.cli.argumentsHeading,
+    "Options:": t.cli.optionsHeading,
+    "Commands:": t.cli.commandsHeading,
+    "Global Options:": t.cli.globalOptionsHeading
+  };
+
+  command
+    .helpOption("-h, --help", t.cli.helpOption)
+    .configureHelp({
+      styleTitle(title: string) {
+        return headings[title] ?? title;
+      }
+    });
+
+  for (const child of command.commands) {
+    configureLocalizedHelp(child);
+  }
 }

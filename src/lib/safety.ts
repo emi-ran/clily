@@ -1,3 +1,4 @@
+import { getLocale } from "./i18n.js";
 import type { ClilyConfig, GenerateCommandResult, SafetyEvaluation, SafetyMatch } from "../types.js";
 
 function escapeRegex(value: string): string {
@@ -24,13 +25,14 @@ function hasUnsafeShape(command: string): boolean {
 
 export function evaluateSafety(config: ClilyConfig, result: GenerateCommandResult): SafetyEvaluation {
   const command = result.command.trim();
+  const t = getLocale();
 
   if (hasUnsafeShape(command)) {
     return {
       match: "denylist",
       blocked: true,
       shouldConfirm: false,
-      reason: "The generated command is empty or not a single line."
+      reason: t.safety.blockedEmpty
     };
   }
 
@@ -39,7 +41,7 @@ export function evaluateSafety(config: ClilyConfig, result: GenerateCommandResul
       match: "none",
       blocked: false,
       shouldConfirm: false,
-      reason: "Expert mode bypasses local safety checks."
+      reason: t.safety.expertBypass
     };
   }
 
@@ -48,7 +50,7 @@ export function evaluateSafety(config: ClilyConfig, result: GenerateCommandResul
       match: "denylist",
       blocked: true,
       shouldConfirm: false,
-      reason: "The command matches a denylist rule."
+      reason: t.safety.denylistMatch
     };
   }
 
@@ -57,7 +59,7 @@ export function evaluateSafety(config: ClilyConfig, result: GenerateCommandResul
       match: "warnlist",
       blocked: false,
       shouldConfirm: true,
-      reason: "The command matches a warnlist rule."
+      reason: t.safety.warnlistMatch
     };
   }
 
@@ -66,7 +68,7 @@ export function evaluateSafety(config: ClilyConfig, result: GenerateCommandResul
       match: "allowlist",
       blocked: false,
       shouldConfirm: config.mode === "safe" || result.requiresConfirmation,
-      reason: "The command matches an allowlist rule."
+      reason: t.safety.allowlistMatch
     };
   }
 
@@ -75,7 +77,7 @@ export function evaluateSafety(config: ClilyConfig, result: GenerateCommandResul
       match: "none",
       blocked: false,
       shouldConfirm: true,
-      reason: "The model marked the command as high risk."
+      reason: t.safety.highRisk
     };
   }
 
@@ -83,6 +85,6 @@ export function evaluateSafety(config: ClilyConfig, result: GenerateCommandResul
     match: "none",
     blocked: false,
     shouldConfirm: config.mode !== "auto" || result.requiresConfirmation,
-    reason: "The command does not match a local safety rule."
+    reason: t.safety.noRuleMatch
   };
 }

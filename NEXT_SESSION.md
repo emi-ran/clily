@@ -59,11 +59,15 @@ npm run dev -- --help
 - live model selection in setup with retry, API key validation, and explicit fallback messaging
 - safe/balanced/auto/expert modes
 - allowlist/warnlist/denylist evaluation
-- run/cancel prompt
+- run/edit/copy/cancel preview actions with safety re-evaluation after edits
+- interactive `clily settings` menu for language, provider/model, safety, privacy/history, and local rules
+- local handling for obvious Clily language/mode/settings requests
+- canonical Clily command catalog shared with provider prompting and generated-command validation
 - `config show`
 - `config path`
 - `config doctor`
 - `config set <path> <value>`
+- `language` and `locale` aliases for the canonical `lang` path
 - `safety allow|warn|deny list|add|remove`
 - encrypted provider secret storage
 - cached npm update notification with env-based disable switch

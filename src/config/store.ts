@@ -3,6 +3,7 @@ import { defaultConfig } from "./defaults.js";
 import { getConfigDir, getConfigPath, getSecretsPath } from "./paths.js";
 import { getProviderApiKey, setProviderApiKey } from "./secrets.js";
 import { configSchema } from "./schema.js";
+import { normalizeConfigPath } from "../lib/cli-catalog.js";
 import type { ConfigSchema } from "./schema.js";
 import type { ClilyConfig, ProviderProfiles } from "../types.js";
 
@@ -32,16 +33,6 @@ type ConfigOverrides = Partial<Omit<ClilyConfig, "provider" | "providers" | "pri
   history?: Partial<ClilyConfig["history"]>;
   safety?: Partial<ClilyConfig["safety"]>;
 };
-
-type ConfigPathKey =
-  | "mode"
-  | "provider.name"
-  | "provider.model"
-  | "provider.apiKey"
-  | "shell"
-  | "privacy.maskSecrets"
-  | "privacy.sendHistory"
-  | "history.historyLimit";
 
 export async function configExists(): Promise<boolean> {
   try {
@@ -174,10 +165,17 @@ export async function requireConfig(): Promise<ClilyConfig> {
   return loadConfig();
 }
 
-export async function updateConfigValue(path: ConfigPathKey, value: string): Promise<ClilyConfig> {
+export async function updateConfigValue(path: string, value: string): Promise<ClilyConfig> {
   const config = await requireConfig();
+  const normalizedPath = normalizeConfigPath(path);
+  if (!normalizedPath) {
+    throw new Error(`Unsupported config path: ${path}`);
+  }
 
-  switch (path) {
+  switch (normalizedPath) {
+    case "lang":
+      config.lang = value as ClilyConfig["lang"];
+      break;
     case "mode":
       config.mode = value as ClilyConfig["mode"];
       break;
@@ -197,16 +195,14 @@ export async function updateConfigValue(path: ConfigPathKey, value: string): Pro
       config.shell = value as ClilyConfig["shell"];
       break;
     case "privacy.maskSecrets":
-      config.privacy.maskSecrets = parseBoolean(value, path);
+      config.privacy.maskSecrets = parseBoolean(value, normalizedPath);
       break;
     case "privacy.sendHistory":
-      config.privacy.sendHistory = parseBoolean(value, path);
+      config.privacy.sendHistory = parseBoolean(value, normalizedPath);
       break;
     case "history.historyLimit":
-      config.history.historyLimit = parseInteger(value, path);
+      config.history.historyLimit = parseInteger(value, normalizedPath);
       break;
-    default:
-      throw new Error(`Unsupported config path: ${path}`);
   }
 
   const validated = normalizeConfig(configSchema.parse(config));

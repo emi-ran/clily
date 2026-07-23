@@ -7,7 +7,8 @@ const baseContext = {
   request: "ruby kurulu mu",
   os: "Windows 11",
   shell: "powershell" as const,
-  history: []
+  history: [],
+  lang: "en" as const
 };
 
 test("normalizeCommandResult accepts mixed-case risk levels", () => {

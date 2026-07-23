@@ -69,7 +69,7 @@
 ### Phase 5 - Execution Flow
 
 - [x] Show generated command clearly in terminal
-- [x] Offer `Run` / `Cancel` interaction
+- [x] Offer `Run` / `Edit` / `Copy` / `Cancel` interaction
 - [x] Add `--run` support
 - [x] Add safe execution wrapper
 - [x] Capture stdout / stderr for future context use
@@ -92,6 +92,8 @@
 - [x] Add warnlist management command
 - [x] Add denylist management command
 - [x] Add privacy settings management
+- [x] Add an interactive settings menu for common configuration
+- [x] Validate model-generated Clily commands against a canonical command catalog
 
 ### Phase 8 - Packaging and Release
 
@@ -136,6 +138,8 @@ Use this section to track active and resolved issues.
 - [x] Raw provider parse and validation failures could leak technical JSON/Zod errors to the CLI. Provider errors are now mapped to user-friendly messages.
 - [x] Provider API keys were stored in plaintext config. They are now written to a separate encrypted local secrets file.
 - [x] Plaintext `provider.apiKey` fallback in `config.json` kept the old storage path alive. Config loading now rejects plaintext keys and only uses encrypted secret storage.
+- [x] Spawning PowerShell and cmd commands on Windows originally caused Turkish or Unicode characters to get corrupted in Node's stdout pipe due to system code page mismatches. Prepending UTF-8 console output encoding overrides fixed the corruption.
+- [x] Models could invent unsupported Clily config paths such as `language` or `locale`. Clily now handles common self-settings locally, normalizes known aliases, and rejects unsupported generated config commands.
 
 ## Change History
 
@@ -172,6 +176,13 @@ Record notable edits here so a future session can quickly resume.
 | 2026-05-06 | OpenCode | Added `expert` mode to bypass local safety gating, request raw commands from providers, and document previously hidden mode behavior in help/setup/docs. |
 | 2026-05-06 | OpenCode | Hardened publish readiness by pinning the `ai` runtime, overriding broken `google-logging-utils`, isolating provider prompt helpers for tests, and adding local type shims for packages shipping incomplete declarations. |
 | 2026-05-06 | OpenCode | Fixed runtime package resolution for Groq, Google, and OpenAI adapters by overriding their broken `@ai-sdk/provider-utils` dependency to `4.0.26`. |
+| 2026-06-18 | Antigravity | Fixed shell history merging order in `loadHistoryContext` so that the most recent shell commands are not discarded when sliced to `historyLimit`. |
+| 2026-06-18 | Antigravity | Refactored session context formatting to send structured last execution records instead of loose numbered items, helping the LLM accurately resolve error corrections (like 405 Method Not Allowed fixes). |
+| 2026-06-18 | Antigravity | Updated system prompt instructions to handle informational questions and conversational requests by generating an `echo`/`Write-Output` command rather than blocking with an empty command. |
+| 2026-06-18 | Antigravity | Added multi-language (i18n) support for English and Turkish across all command helps, wizard setup steps, local rules notifications, and LLM output directives. |
+| 2026-06-18 | Antigravity | Prepend UTF-8 output encoding commands for Windows PowerShell and cmd shells in `runCommand` to prevent Unicode character corruption. |
+| 2026-06-19 | Antigravity | Switched spawned PowerShell execution in `runCommand` to use base64-encoded `-EncodedCommand` parameters, resolving command-line character translation and pipe encoding bugs for Turkish/Unicode on Windows. |
+| 2026-07-23 | Codex | Added a localized interactive settings menu, simplified help output, local Clily settings intents, canonical self-command validation, and run/edit/copy/cancel preview actions. |
 
 ## Notes
 

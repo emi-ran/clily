@@ -88,3 +88,23 @@ test("saveCommandHistory masks secrets and dedupes adjacent commands", async () 
     assert.deepEqual(history, ["set API_KEY=[masked]", "echo done"]);
   });
 });
+
+test("loadHistoryContext loads shell history for powershell and merges it correctly", async () => {
+  await withTempAppData(async () => {
+    const config = createConfig({
+      shell: "powershell",
+      history: { historyLimit: 4 }
+    });
+
+    const psHistoryDir = path.join(process.env.APPDATA!, "Microsoft", "Windows", "PowerShell", "PSReadLine");
+    await fs.mkdir(psHistoryDir, { recursive: true });
+    const psHistoryFile = path.join(psHistoryDir, "ConsoleHost_history.txt");
+    await fs.writeFile(psHistoryFile, "echo 1\necho 2\necho 3\n", "utf8");
+
+    await saveCommandHistory(config, "clily-run-1");
+
+    const history = await loadHistoryContext(config);
+
+    assert.deepEqual(history, ["clily-run-1", "echo 1", "echo 2", "echo 3"]);
+  });
+});

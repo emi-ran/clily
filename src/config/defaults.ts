@@ -1,6 +1,7 @@
 import type { ClilyConfig } from "../types.js";
 
 export const defaultConfig: ClilyConfig = {
+  lang: "en",
   mode: "balanced",
   provider: {
     name: "gemini",

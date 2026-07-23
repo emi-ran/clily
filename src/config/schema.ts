@@ -5,6 +5,7 @@ export const providerNameSchema = z.enum(["gemini", "groq", "openai", "openroute
 export const shellNameSchema = z.enum(["powershell", "cmd", "bash", "zsh", "unknown"]);
 
 export const configSchema = z.object({
+  lang: z.enum(["en", "tr"]).default("en"),
   mode: safetyModeSchema,
   provider: z.object({
     name: providerNameSchema,

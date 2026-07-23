@@ -199,3 +199,34 @@ test("loadConfig backfills provider profiles for older config files", async () =
     assert.equal(loaded.providers.openrouter.model, "openai/gpt-oss-20b");
   });
 });
+
+test("createConfig defaults to en and updateConfigValue supports lang updates", async () => {
+  await withTempAppData(async () => {
+    const config = createConfig();
+    assert.equal(config.lang, "en");
+
+    await saveConfig(config);
+    const updated = await updateConfigValue("lang", "tr");
+    assert.equal(updated.lang, "tr");
+
+    const loaded = await loadConfig();
+    assert.equal(loaded.lang, "tr");
+
+    await assert.rejects(
+      () => updateConfigValue("lang", "de"),
+      /Invalid option: expected one of/
+    );
+  });
+});
+
+test("updateConfigValue accepts language and locale as lang aliases", async () => {
+  await withTempAppData(async () => {
+    await saveConfig(createConfig());
+
+    const turkish = await updateConfigValue("language", "tr");
+    assert.equal(turkish.lang, "tr");
+
+    const english = await updateConfigValue("locale", "en");
+    assert.equal(english.lang, "en");
+  });
+});

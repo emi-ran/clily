@@ -6,7 +6,16 @@ import { detectShell } from "./lib/detect.js";
 import { isProviderAuthenticationError } from "./lib/provider-error.js";
 import { getDefaultProviderModel, listProviderModels } from "./lib/provider.js";
 import { formatKeyValue, formatNotice, formatPanel, formatWrappedValue } from "./lib/ui.js";
-import type { ClilyConfig, ProviderModelInfo, ProviderName, SafetyMode } from "./types.js";
+import { getLocale, setLanguage, translate } from "./lib/i18n.js";
+import type {
+  ClilyConfig,
+  HistoryConfig,
+  PrivacyConfig,
+  ProviderConfig,
+  ProviderModelInfo,
+  ProviderName,
+  SafetyMode
+} from "./types.js";
 
 function isPromptCancelled(error: unknown): boolean {
   if (!(error instanceof Error)) {
@@ -18,16 +27,8 @@ function isPromptCancelled(error: unknown): boolean {
 }
 
 function describeMode(mode: SafetyMode): string {
-  switch (mode) {
-    case "safe":
-      return "Always ask before running commands.";
-    case "balanced":
-      return "Auto-run allowlist commands, confirm others.";
-    case "auto":
-      return "Run commands directly unless blocked locally.";
-    case "expert":
-      return "Disable local safety gating and ask the model for raw commands.";
-  }
+  const t = getLocale();
+  return t.choices.mode[mode];
 }
 
 function formatModelChoice(model: ProviderModelInfo): { name: string; value: string; description?: string } {
@@ -49,7 +50,7 @@ function sortModels(models: ProviderModelInfo[]): ProviderModelInfo[] {
   });
 }
 
-function formatProviderName(provider: ProviderName): string {
+export function formatProviderName(provider: ProviderName): string {
   switch (provider) {
     case "gemini":
       return "Gemini";
@@ -62,16 +63,17 @@ function formatProviderName(provider: ProviderName): string {
   }
 }
 
-function formatModeName(mode: SafetyMode): string {
+export function formatModeName(mode: SafetyMode): string {
+  const t = getLocale();
   switch (mode) {
     case "safe":
-      return "Safe";
+      return t.choices?.lang?.en === "English" ? "Safe" : "Güvenli";
     case "balanced":
-      return "Balanced";
+      return t.choices?.lang?.en === "English" ? "Balanced" : "Dengeli";
     case "auto":
-      return "Auto";
+      return t.choices?.lang?.en === "English" ? "Auto" : "Otomatik";
     case "expert":
-      return "Expert";
+      return t.choices?.lang?.en === "English" ? "Expert" : "Uzman";
   }
 }
 
@@ -86,14 +88,14 @@ function maskApiKeyPreview(apiKey: string): string {
 async function selectBoolean(options: {
   message: string;
   defaultValue: boolean;
-  trueLabel?: string;
-  falseLabel?: string;
+  trueLabel: string;
+  falseLabel: string;
 }): Promise<boolean> {
   return select<boolean>({
     message: options.message,
     choices: [
-      { name: options.trueLabel ?? "Yes", value: true },
-      { name: options.falseLabel ?? "No", value: false }
+      { name: options.trueLabel, value: true },
+      { name: options.falseLabel, value: false }
     ],
     default: options.defaultValue
   });
@@ -117,42 +119,25 @@ async function promptOptionalApiKey(options: {
 }
 
 async function getProviderDefaults(provider: ProviderName): Promise<{ apiKeyLabel: string; model: string; modelLabel: string }> {
-  switch (provider) {
-    case "gemini":
-      return {
-        apiKeyLabel: "Gemini API key",
-        model: await getDefaultProviderModel(provider),
-        modelLabel: "Gemini model"
-      };
-    case "groq":
-      return {
-        apiKeyLabel: "Groq API key",
-        model: await getDefaultProviderModel(provider),
-        modelLabel: "Groq model"
-      };
-    case "openai":
-      return {
-        apiKeyLabel: "OpenAI API key",
-        model: await getDefaultProviderModel(provider),
-        modelLabel: "OpenAI model"
-      };
-    case "openrouter":
-      return {
-        apiKeyLabel: "OpenRouter API key",
-        model: await getDefaultProviderModel(provider),
-        modelLabel: "OpenRouter model"
-      };
-  }
+  const t = getLocale();
+  const providerLabel = formatProviderName(provider);
+  return {
+    apiKeyLabel: translate(t.setup.apiKeyLabel, { provider: providerLabel }),
+    model: await getDefaultProviderModel(provider),
+    modelLabel: translate(t.setup.modelLabel, { provider: providerLabel })
+  };
 }
 
 async function selectProviderModel(provider: ProviderName, apiKey: string, fallbackModel: string): Promise<string> {
+  const t = getLocale();
+  const providerLabel = formatProviderName(provider);
   const models = sortModels(await listProviderModels(provider, apiKey));
   if (models.length === 0) {
     return fallbackModel;
   }
 
   return select<string>({
-    message: `Select ${formatProviderName(provider)} model`,
+    message: translate(t.setup.modelPrompt, { provider: providerLabel }),
     choices: models.map(formatModelChoice),
     default: fallbackModel,
     pageSize: 12
@@ -167,6 +152,7 @@ async function chooseProviderModel(options: {
   modelLabel: string;
 }): Promise<{ apiKey: string; model: string }> {
   let apiKey = options.apiKey;
+  const t = getLocale();
 
   while (true) {
     try {
@@ -180,15 +166,17 @@ async function chooseProviderModel(options: {
       }
 
       if (isProviderAuthenticationError(error)) {
-        console.log(formatNotice("warning", `${formatProviderName(options.provider)} API key could not be verified.`));
+        console.log(formatNotice("warning", translate(t.setup.apiKeyVerifyError, { provider: formatProviderName(options.provider) })));
 
         const enterAnotherKey = await selectBoolean({
-          message: `Enter a different ${options.apiKeyLabel.toLowerCase()}?`,
-          defaultValue: true
+          message: translate(t.setup.differentKeyPrompt, { label: options.apiKeyLabel.toLowerCase() }),
+          defaultValue: true,
+          trueLabel: t.choices?.lang?.en === "English" ? "Yes" : "Evet",
+          falseLabel: t.choices?.lang?.en === "English" ? "No" : "Hayır"
         });
 
         if (!enterAnotherKey) {
-          throw new Error(`${formatProviderName(options.provider)} setup requires a working API key.`);
+          throw new Error(translate(t.setup.keyRequiredError, { provider: formatProviderName(options.provider) }));
         }
 
         apiKey = await password({
@@ -198,18 +186,19 @@ async function chooseProviderModel(options: {
         continue;
       }
 
+      const errorMsg = error instanceof Error ? error.message : "unknown error";
       const retry = await selectBoolean({
-        message: `Could not fetch ${options.modelLabel.toLowerCase()}s (${error instanceof Error ? error.message : "unknown error"}). Retry?`,
+        message: translate(t.setup.fetchModelsError, { label: options.modelLabel.toLowerCase(), error: errorMsg }),
         defaultValue: true,
-        trueLabel: "Retry",
-        falseLabel: "Use fallback"
+        trueLabel: t.choices?.lang?.en === "English" ? "Retry" : "Yeniden Dene",
+        falseLabel: t.choices?.lang?.en === "English" ? "Use fallback" : "Varsayılanı Kullan"
       });
 
       if (retry) {
         continue;
       }
 
-      console.log(formatNotice("warning", `Could not fetch ${options.modelLabel.toLowerCase()}s. ${options.fallbackModel} will be used.`));
+      console.log(formatNotice("warning", translate(t.setup.fallbackNotice, { label: options.modelLabel.toLowerCase(), fallback: options.fallbackModel })));
       return {
         apiKey,
         model: options.fallbackModel
@@ -228,18 +217,10 @@ async function loadSetupDefaults(): Promise<ClilyConfig> {
   return loadConfig();
 }
 
-export async function runSetup(): Promise<ClilyConfig> {
-  const existingConfig = await loadSetupDefaults();
-
-  console.log("");
-  console.log(formatPanel("Clily Setup", [
-    formatNotice("info", "Configure provider, safety mode, privacy, and context."),
-    formatKeyValue("Shell", pc.white(detectShell())),
-    formatKeyValue("Secrets", pc.white("Encrypted local store"))
-  ]));
-
+export async function promptProviderConfiguration(existingConfig: ClilyConfig): Promise<ProviderConfig> {
+  const t = getLocale();
   const provider = await select<ProviderName>({
-    message: "Provider",
+    message: t.setup.providerPrompt,
     choices: [
       { name: "Gemini", value: "gemini", description: "Google Gemini Developer API" },
       { name: "Groq", value: "groq", description: "Groq OpenAI-compatible API" },
@@ -249,20 +230,9 @@ export async function runSetup(): Promise<ClilyConfig> {
     default: existingConfig.provider.name
   });
 
-  const mode = await select<SafetyMode>({
-    message: "Mode",
-    choices: [
-      { name: "Safe", value: "safe", description: describeMode("safe") },
-      { name: "Balanced", value: "balanced", description: describeMode("balanced") },
-      { name: "Auto", value: "auto", description: describeMode("auto") },
-      { name: "Expert", value: "expert", description: describeMode("expert") }
-    ],
-    default: existingConfig.mode
-  });
-
   const providerDefaults = await getProviderDefaults(provider);
   const savedApiKey = await getProviderApiKey(provider);
-  const defaultModel = existingConfig.providers[provider].model || providerDefaults.model;
+  const defaultModel = existingConfig.providers?.[provider]?.model || providerDefaults.model;
 
   let apiKey = savedApiKey ?? "";
   if (savedApiKey) {
@@ -286,47 +256,59 @@ export async function runSetup(): Promise<ClilyConfig> {
     fallbackModel: defaultModel,
     modelLabel: providerDefaults.modelLabel
   });
-  apiKey = providerSelection.apiKey;
-  const model = providerSelection.model;
 
+  return {
+    name: provider,
+    model: providerSelection.model,
+    apiKey: providerSelection.apiKey
+  };
+}
+
+export async function promptMode(currentMode: SafetyMode): Promise<SafetyMode> {
+  const t = getLocale();
+  const isEnglish = t.choices.lang.en === "English";
+
+  return select<SafetyMode>({
+    message: t.setup.modePrompt,
+    choices: [
+      { name: isEnglish ? "Safe" : "Güvenli", value: "safe", description: describeMode("safe") },
+      { name: isEnglish ? "Balanced" : "Dengeli", value: "balanced", description: describeMode("balanced") },
+      { name: isEnglish ? "Auto" : "Otomatik", value: "auto", description: describeMode("auto") },
+      { name: isEnglish ? "Expert" : "Uzman", value: "expert", description: describeMode("expert") }
+    ],
+    default: currentMode
+  });
+}
+
+export async function promptPrivacyConfiguration(
+  privacy: PrivacyConfig,
+  history: HistoryConfig
+): Promise<{ privacy: PrivacyConfig; history: HistoryConfig }> {
+  const t = getLocale();
   const maskSecrets = await selectBoolean({
-    message: "Mask secrets before sending context?",
-    defaultValue: existingConfig.privacy.maskSecrets,
-    trueLabel: "Mask secrets",
-    falseLabel: "Do not mask"
+    message: t.setup.maskSecretsPrompt,
+    defaultValue: privacy.maskSecrets,
+    trueLabel: t.choices.maskSecrets.true,
+    falseLabel: t.choices.maskSecrets.false
   });
 
   const sendHistory = await selectBoolean({
-    message: "Use sanitized shell history as context?",
-    defaultValue: existingConfig.privacy.sendHistory,
-    trueLabel: "Use history",
-    falseLabel: "Do not use"
+    message: t.setup.sendHistoryPrompt,
+    defaultValue: privacy.sendHistory,
+    trueLabel: t.choices.sendHistory.true,
+    falseLabel: t.choices.sendHistory.false
   });
 
   const historyLimitValue = await input({
-    message: "History limit (0 disables history)",
-    default: String(existingConfig.history.historyLimit),
+    message: t.setup.historyLimitPrompt,
+    default: String(history.historyLimit),
     validate(value: string) {
       const parsed = Number.parseInt(value, 10);
-      return Number.isInteger(parsed) && parsed >= 0 ? true : "Enter a whole number >= 0";
+      return Number.isInteger(parsed) && parsed >= 0 ? true : t.setup.historyLimitValidate;
     }
   });
 
-  const config = createConfig({
-    ...existingConfig,
-    mode,
-    shell: detectShell(),
-    provider: {
-      name: provider,
-      model,
-      apiKey
-    },
-    providers: {
-      ...existingConfig.providers,
-      [provider]: {
-        model
-      }
-    },
+  return {
     privacy: {
       maskSecrets,
       sendHistory
@@ -334,19 +316,63 @@ export async function runSetup(): Promise<ClilyConfig> {
     history: {
       historyLimit: Number.parseInt(historyLimitValue, 10)
     }
+  };
+}
+
+export async function runSetup(): Promise<ClilyConfig> {
+  const existingConfig = await loadSetupDefaults();
+
+  console.log("");
+  const lang = await select<"en" | "tr">({
+    message: "Select language / Dil seçin",
+    choices: [
+      { name: "English", value: "en" },
+      { name: "Türkçe", value: "tr" }
+    ],
+    default: existingConfig.lang || "en"
+  });
+
+  setLanguage(lang);
+  const t = getLocale();
+
+  console.log("");
+  console.log(formatPanel(t.setup.panelTitle, [
+    formatNotice("info", t.setup.panelNotice),
+    formatKeyValue(t.format.configKeys.shell, pc.white(detectShell())),
+    formatKeyValue(t.choices?.lang?.en === "English" ? "Secrets" : "Sırlar", pc.white(t.choices?.lang?.en === "English" ? "Encrypted local store" : "Şifreli yerel depo"))
+  ]));
+
+  const provider = await promptProviderConfiguration(existingConfig);
+  const mode = await promptMode(existingConfig.mode);
+  const context = await promptPrivacyConfiguration(existingConfig.privacy, existingConfig.history);
+
+  const config = createConfig({
+    ...existingConfig,
+    lang,
+    mode,
+    shell: detectShell(),
+    provider,
+    providers: {
+      ...existingConfig.providers,
+      [provider.name]: {
+        model: provider.model
+      }
+    },
+    privacy: context.privacy,
+    history: context.history
   });
 
   await saveConfig(config);
   console.log("");
-  console.log(formatPanel("Setup Complete", [
-    formatNotice("success", "Clily is ready."),
-    formatKeyValue("Provider", pc.white(formatProviderName(config.provider.name))),
-    ...formatWrappedValue("Model", config.provider.model),
-    formatKeyValue("Mode", pc.white(formatModeName(mode))),
-    formatKeyValue("Shell", pc.white(config.shell)),
-    formatKeyValue("API key", pc.green("stored securely")),
-    formatKeyValue("History", pc.white(config.privacy.sendHistory ? "enabled" : "disabled")),
-    formatKeyValue("History limit", pc.white(String(config.history.historyLimit)))
+  console.log(formatPanel(t.setup.successFinish, [
+    formatNotice("success", t.setup.successReady),
+    formatKeyValue(t.format.configKeys.provider, pc.white(formatProviderName(config.provider.name))),
+    ...formatWrappedValue(t.format.configKeys.model, config.provider.model),
+    formatKeyValue(t.format.configKeys.mode, pc.white(formatModeName(mode))),
+    formatKeyValue(t.format.configKeys.shell, pc.white(config.shell)),
+    formatKeyValue(t.format.configKeys.apiKey, pc.green(t.choices?.lang?.en === "English" ? "stored securely" : "güvenli şekilde saklandı")),
+    formatKeyValue(t.format.configKeys.sendHistory, pc.white(config.privacy.sendHistory ? (t.choices?.lang?.en === "English" ? "enabled" : "aktif") : (t.choices?.lang?.en === "English" ? "disabled" : "pasif"))),
+    formatKeyValue(t.format.configKeys.historyLimit, pc.white(String(config.history.historyLimit)))
   ]));
   return config;
 }
