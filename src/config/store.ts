@@ -4,6 +4,7 @@ import { getConfigDir, getConfigPath, getSecretsPath } from "./paths.js";
 import { getProviderApiKey, setProviderApiKey } from "./secrets.js";
 import { configSchema } from "./schema.js";
 import { normalizeConfigPath } from "../lib/cli-catalog.js";
+import { normalizeBaseUrl } from "../lib/base-url.js";
 import type { ConfigSchema } from "./schema.js";
 import type { ClilyConfig, ProviderProfiles } from "../types.js";
 
@@ -78,9 +79,16 @@ export async function inspectConfigDoctor(): Promise<ConfigDoctorReport> {
     report.providerName = parsed.provider.name;
     report.providerModel = parsed.provider.model;
 
+    if (!parsed.provider.model) {
+      report.issues.push("No model is selected. Run `clily settings` and choose one.");
+    }
+    if (parsed.provider.name === "custom" && !parsed.providers?.custom?.baseUrl) {
+      report.issues.push("The custom provider has no address. Run `clily config set provider.baseUrl <url>` or `clily settings`.");
+    }
+
     try {
       report.apiKeyConfigured = Boolean(await getProviderApiKey(parsed.provider.name));
-      if (!report.apiKeyConfigured) {
+      if (!report.apiKeyConfigured && parsed.provider.name !== "custom") {
         report.issues.push(`No encrypted API key is stored for provider ${parsed.provider.name}. Run \`clily config set provider.apiKey <value>\` or rerun setup.`);
       }
     } catch (error) {
@@ -107,7 +115,8 @@ export async function loadConfig(): Promise<ClilyConfig> {
 export async function saveConfig(config: ClilyConfig): Promise<void> {
   const normalized = normalizeConfig(config);
 
-  if (normalized.provider.apiKey) {
+  // An empty string clears the stored key; undefined leaves it untouched.
+  if (normalized.provider.apiKey !== undefined) {
     await setProviderApiKey(normalized.provider.name, normalized.provider.apiKey);
   }
 
@@ -140,6 +149,10 @@ export function createConfig(overrides: ConfigOverrides = {}): ClilyConfig {
       openrouter: {
         ...defaultConfig.providers.openrouter,
         ...overrides.providers?.openrouter
+      },
+      custom: {
+        ...defaultConfig.providers.custom,
+        ...overrides.providers?.custom
       }
     },
     privacy: {
@@ -191,6 +204,18 @@ export async function updateConfigValue(path: string, value: string): Promise<Cl
     case "provider.apiKey":
       config.provider.apiKey = value;
       break;
+    case "provider.baseUrl": {
+      const baseUrl = normalizeBaseUrl(value);
+      if (baseUrl !== config.providers.custom.baseUrl) {
+        // Never send a key saved for one address to another one.
+        await setProviderApiKey("custom", "");
+        if (config.provider.name === "custom") {
+          config.provider.apiKey = "";
+        }
+      }
+      config.providers.custom.baseUrl = baseUrl;
+      break;
+    }
     case "shell":
       config.shell = value as ClilyConfig["shell"];
       break;
@@ -199,6 +224,9 @@ export async function updateConfigValue(path: string, value: string): Promise<Cl
       break;
     case "privacy.sendHistory":
       config.privacy.sendHistory = parseBoolean(value, normalizedPath);
+      break;
+    case "privacy.readScreen":
+      config.privacy.readScreen = parseBoolean(value, normalizedPath);
       break;
     case "history.historyLimit":
       config.history.historyLimit = parseInteger(value, normalizedPath);
@@ -310,6 +338,10 @@ function normalizeProviderProfiles(
     openrouter: {
       ...defaultConfig.providers.openrouter,
       ...providers?.openrouter
+    },
+    custom: {
+      ...defaultConfig.providers.custom,
+      ...providers?.custom
     }
   };
 

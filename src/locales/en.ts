@@ -34,7 +34,7 @@ export const en = {
       "",
       "Supported paths:",
       "  lang | mode | provider.name | provider.model | provider.apiKey",
-      "  shell | privacy.maskSecrets | privacy.sendHistory | history.historyLimit",
+      "  shell | privacy.maskSecrets | privacy.sendHistory | privacy.readScreen | history.historyLimit",
       "",
       "Examples:",
       "  clily config set mode safe",
@@ -72,6 +72,7 @@ export const en = {
     setupOption: "Run the setup wizard before doing anything else",
     showConfigOption: "Print the config file path and exit",
     runOption: "Run the generated command when local safety rules allow it",
+    versionOption: "show the installed version",
     helpOption: "Show command help",
     usageHeading: "Usage:",
     argumentsHeading: "Arguments:",
@@ -99,7 +100,10 @@ export const en = {
     differentKeyPrompt: "Enter a different {label}?",
     keyRequiredError: "{provider} setup requires a working API key.",
     fetchModelsError: "Could not fetch {label}s ({error}). Retry?",
-    fallbackNotice: "Could not fetch {label}s. {fallback} will be used.",
+    modelManualPrompt: "Type the model name",
+    modelRequired: "A model name is required.",
+    baseUrlPrompt: "Address of the OpenAI compatible API (e.g. http://localhost:11434/v1)",
+    customApiKeyLabel: "API key (leave empty if not needed)",
     maskSecretsPrompt: "Mask secrets before sending context?",
     sendHistoryPrompt: "Use sanitized shell history as context?",
     historyLimitPrompt: "History limit (0 disables history)",
@@ -119,6 +123,10 @@ export const en = {
     maskSecrets: {
       true: "Mask secrets",
       false: "Do not mask"
+    },
+    readScreen: {
+      true: "Send visible terminal screen",
+      false: "Do not read the screen"
     },
     sendHistory: {
       true: "Use history",
@@ -167,9 +175,12 @@ export const en = {
       groqModel: "Groq model",
       openaiModel: "OpenAI model",
       openrouterModel: "OpenRouter model",
+      customModel: "Custom model",
+      customBaseUrl: "Custom address",
       shell: "Shell",
       maskSecrets: "Mask secrets",
       sendHistory: "Send history",
+      readScreen: "Read screen",
       historyLimit: "History limit",
       allowlist: "Allowlist",
       warnlist: "Warnlist",

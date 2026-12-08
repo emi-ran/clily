@@ -105,8 +105,8 @@ test("saveConfig preserves provider-specific model selections", async () => {
     assert.equal(loaded.provider.model, "openai/gpt-oss-120b");
     assert.equal(loaded.providers.gemini.model, "models/gemini-2.5-pro");
     assert.equal(loaded.providers.groq.model, "openai/gpt-oss-120b");
-    assert.equal(loaded.providers.openai.model, "gpt-4o-mini");
-    assert.equal(loaded.providers.openrouter.model, "openai/gpt-oss-20b");
+    assert.equal(loaded.providers.openai.model, "");
+    assert.equal(loaded.providers.openrouter.model, "");
   });
 });
 
@@ -134,7 +134,7 @@ test("switching provider restores the saved model for that provider", async () =
     assert.equal(updated.provider.model, "openai/gpt-oss-120b");
     assert.equal(updated.providers.gemini.model, "models/gemini-2.5-pro");
     assert.equal(updated.providers.groq.model, "openai/gpt-oss-120b");
-    assert.equal(updated.providers.openai.model, "gpt-4o-mini");
+    assert.equal(updated.providers.openai.model, "");
   });
 });
 
@@ -194,9 +194,9 @@ test("loadConfig backfills provider profiles for older config files", async () =
     const loaded = await loadConfig();
 
     assert.equal(loaded.providers.gemini.model, "models/gemini-2.5-flash");
-    assert.equal(loaded.providers.groq.model, "openai/gpt-oss-20b");
-    assert.equal(loaded.providers.openai.model, "gpt-4o-mini");
-    assert.equal(loaded.providers.openrouter.model, "openai/gpt-oss-20b");
+    assert.equal(loaded.providers.groq.model, "");
+    assert.equal(loaded.providers.openai.model, "");
+    assert.equal(loaded.providers.openrouter.model, "");
   });
 });
 

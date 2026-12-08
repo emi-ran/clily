@@ -12,6 +12,8 @@ function formatProviderName(provider: ProviderName): string {
       return "OpenAI";
     case "openrouter":
       return "OpenRouter";
+    case "custom":
+      return "OpenAI compatible";
   }
 }
 
@@ -31,6 +33,10 @@ export function toUserFacingProviderError(error: unknown, provider: ProviderName
   }
 
   const message = error.message.toLowerCase();
+
+  if (message.includes("did not respond within")) {
+    return error;
+  }
 
   if (message.includes("api key") || message.includes("unauthorized") || message.includes("status 401") || message.includes("status 403")) {
     return new Error(`${providerName} authentication failed. Please verify your API key. ${buildProviderHint(provider)}`);

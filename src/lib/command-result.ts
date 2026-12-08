@@ -6,6 +6,7 @@ const riskLevelSchema = z.enum(["low", "medium", "high"]);
 
 const partialGenerateCommandResultSchema = z.object({
   command: z.string().optional(),
+  answer: z.string().optional(),
   shell: z.string().optional(),
   intent: z.string().optional(),
   confidence: z.number().min(0).max(1).optional(),
@@ -18,6 +19,7 @@ const partialGenerateCommandResultSchema = z.object({
 
 const generateCommandResultSchema = z.object({
   command: z.string(),
+  answer: z.string(),
   shell: z.string(),
   intent: z.string(),
   confidence: z.number().min(0).max(1),
@@ -49,8 +51,12 @@ export function normalizeCommandResult(parsed: unknown, context: CommandGenerati
     ? partial.usedHistory
     : context.history.length > 0;
 
+  // Model text goes straight to the terminal, so drop control and escape characters.
+  const answer = (partial.answer ?? "").replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, "").trim();
+
   return generateCommandResultSchema.parse({
     command,
+    answer,
     shell: partial.shell ?? context.shell,
     intent: partial.intent ?? (command ? "run_command" : "refuse"),
     confidence: partial.confidence ?? (command ? 0.7 : 0),

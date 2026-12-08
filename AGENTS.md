@@ -6,7 +6,7 @@ This file is for coding agents working in this repository.
 
 - Project name: `clily`
 - Type: Node.js CLI written in TypeScript
-- Runtime: Node `>=20.11.0`
+- Runtime: Node `>=22.22.2`
 - Module system: ESM (`"type": "module"`)
 - Entry point: `src/index.ts`
 - Output directory: `dist/`
@@ -66,6 +66,7 @@ This file is for coding agents working in this repository.
 - `src/lib/groq.ts`: Groq provider adapter and live model listing
 - `src/lib/openai.ts`: OpenAI provider adapter and live model listing
 - `src/lib/openrouter.ts`: OpenRouter provider adapter and live model listing
+- `src/lib/custom.ts`: OpenAI compatible adapter for a user supplied address
 - `src/lib/provider.ts`: provider dispatch layer
 - `src/lib/provider-prompt.ts`: prompt and JSON-repair helpers for provider generation
 - `src/lib/provider-shared.ts`: shared AI SDK generation flow
@@ -195,4 +196,3 @@ This file is for coding agents working in this repository.
 - There is no linter today.
 - There is a small test suite today, but coverage is still limited.
 - There are no Cursor or Copilot rule files today.
-- There is no npm publish pipeline finalized yet.

@@ -4,7 +4,7 @@ Thanks for your interest in contributing.
 
 ## Before You Start
 
-- use Node.js `>=20.11.0`
+- use Node.js `>=22.22.2`
 - install dependencies with `npm install`
 - read `README.md` for product behavior and CLI usage
 

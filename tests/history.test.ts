@@ -6,7 +6,8 @@ import path from "node:path";
 
 import { getCommandHistoryPath } from "../src/config/paths.ts";
 import { defaultConfig } from "../src/config/defaults.ts";
-import { loadHistoryContext, saveCommandHistory } from "../src/lib/history.ts";
+import { loadHistoryContext, saveCommandHistory, sanitizeHistoryLine } from "../src/lib/history.ts";
+import { loadSessionRecord, saveLastExecution } from "../src/lib/session.ts";
 import type { ClilyConfig } from "../src/types.ts";
 
 async function withTempAppData(run: () => Promise<void>): Promise<void> {
@@ -106,5 +107,31 @@ test("loadHistoryContext loads shell history for powershell and merges it correc
     const history = await loadHistoryContext(config);
 
     assert.deepEqual(history, ["clily-run-1", "echo 1", "echo 2", "echo 3"]);
+  });
+});
+
+
+test("shared masking covers command and output secret forms", async () => {
+  const examples = [
+    ["clily config set provider.apiKey sk-example", "sk-example"],
+    ["$env:GITHUB_PAT='ghp_example'", "ghp_example"],
+    ["tool --password value", "value"],
+    ["PASSWORD=value", "value"],
+    ...["sk-example", "ghp_example", "github_pat_example", "gsk_example", "AIzaexample"].map((value) => [`echo ${value}`, value])
+  ];
+  await withTempAppData(async () => {
+    const config = createConfig();
+    for (const [command, secret] of examples) {
+      assert.ok(!sanitizeHistoryLine(command).includes(secret));
+      await saveCommandHistory(config, command);
+      await saveLastExecution(config, { command, shell: "cmd", exitCode: 0, stdout: command, stderr: command, executedAt: "now" });
+      const session = await loadSessionRecord(config);
+      assert.ok(session);
+      assert.ok(!JSON.stringify(session).includes(secret));
+      assert.ok(!(await fs.readFile(getCommandHistoryPath(), "utf8")).includes(secret));
+    }
+    const unmasked = createConfig({ privacy: { maskSecrets: false, sendHistory: true } });
+    await saveLastExecution(unmasked, { command: "PASSWORD=value", shell: "cmd", exitCode: 0, stdout: "PASSWORD=value", stderr: "", executedAt: "now" });
+    assert.equal((await loadSessionRecord(unmasked))?.command, "PASSWORD=value");
   });
 });

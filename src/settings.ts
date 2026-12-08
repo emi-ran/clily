@@ -114,7 +114,8 @@ export async function runSettings(): Promise<ClilyConfig> {
         providers: {
           ...config.providers,
           [provider.name]: {
-            model: provider.model
+            model: provider.model,
+            baseUrl: provider.baseUrl
           }
         }
       });
@@ -152,7 +153,7 @@ async function runPrivacySettings(config: ClilyConfig): Promise<ClilyConfig> {
   while (true) {
     const t = getLocale();
     const keys = t.format.configKeys;
-    const action = await select<"mask-secrets" | "send-history" | "history-limit" | "back">({
+    const action = await select<"mask-secrets" | "send-history" | "read-screen" | "history-limit" | "back">({
       message: t.settings.privacyHistory,
       choices: [
         {
@@ -164,6 +165,11 @@ async function runPrivacySettings(config: ClilyConfig): Promise<ClilyConfig> {
           name: keys.sendHistory,
           value: "send-history",
           description: translate(t.settings.currentValue, { value: String(config.privacy.sendHistory) })
+        },
+        {
+          name: keys.readScreen,
+          value: "read-screen",
+          description: translate(t.settings.currentValue, { value: String(config.privacy.readScreen) })
         },
         {
           name: keys.historyLimit,
@@ -199,26 +205,21 @@ async function runPrivacySettings(config: ClilyConfig): Promise<ClilyConfig> {
       continue;
     }
 
-    const currentValue = action === "mask-secrets"
-      ? config.privacy.maskSecrets
-      : config.privacy.sendHistory;
-    const booleanLabels = action === "mask-secrets"
-      ? t.choices.maskSecrets
-      : t.choices.sendHistory;
+    const key = ({ "mask-secrets": "maskSecrets", "send-history": "sendHistory", "read-screen": "readScreen" } as const)[action];
     const value = await select<boolean | "back">({
-      message: action === "mask-secrets" ? keys.maskSecrets : keys.sendHistory,
+      message: keys[key],
       choices: [
-        { name: booleanLabels.true, value: true },
-        { name: booleanLabels.false, value: false },
+        { name: t.choices[key].true, value: true },
+        { name: t.choices[key].false, value: false },
         { name: t.settings.back, value: "back" }
       ],
-      default: currentValue
+      default: config.privacy[key]
     });
     if (value === "back") {
       continue;
     }
 
-    const path = action === "mask-secrets" ? "privacy.maskSecrets" : "privacy.sendHistory";
+    const path = `privacy.${key}`;
     config = await updateConfigValue(path, String(value));
     console.log(formatNotice("success", t.settings.saved));
   }

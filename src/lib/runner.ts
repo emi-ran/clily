@@ -1,5 +1,5 @@
 import { input, select } from "@inquirer/prompts";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import pc from "picocolors";
 import { getLocale, translate } from "./i18n.js";
 import type { CommandExecutionRecord, GenerateCommandResult, SafetyEvaluation, ShellName } from "../types.js";
@@ -121,6 +121,7 @@ function formatSafetyMatch(match: SafetyEvaluation["match"]): string {
 export async function runCommand(command: string, shell: ShellName): Promise<CommandExecutionRecord> {
   let file = "";
   let args: string[] = [];
+  let windowsVerbatimArguments = false;
 
   const actualShell = shell === "powershell" || shell === "cmd" || shell === "bash" || shell === "zsh"
     ? shell
@@ -133,16 +134,23 @@ export async function runCommand(command: string, shell: ShellName): Promise<Com
     args = ["-NoLogo", "-NoProfile", "-NonInteractive", "-OutputFormat", "Text", "-EncodedCommand", base64Command];
   } else if (actualShell === "cmd") {
     file = "cmd.exe";
-    const fullCommand = `chcp 65001 >nul && ${command}`;
-    args = ["/d", "/s", "/c", fullCommand];
+    // cmd keeps the old code page for the line that runs chcp, so switch it first.
+    spawnSync(file, ["/d", "/c", "chcp 65001 >nul"], { stdio: "inherit" });
+    // cmd does not understand Node's \" escaping, so pass the command as written.
+    args = ["/d", "/s", "/c", `"${command}"`];
+    windowsVerbatimArguments = true;
   } else {
     file = actualShell;
     args = ["-lc", command];
   }
 
   const child = spawn(file, args, {
-    stdio: ["inherit", "pipe", "pipe"]
+    stdio: ["inherit", "pipe", "pipe"],
+    windowsVerbatimArguments
   });
+  // Keeps multi-byte characters intact when they are split between chunks.
+  child.stdout?.setEncoding("utf8");
+  child.stderr?.setEncoding("utf8");
 
   let stdout = "";
   let stderr = "";

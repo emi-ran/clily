@@ -10,13 +10,12 @@ interface OpenAIModelsResponse {
   }>;
 }
 
-export const openAiDefaultModel = "gpt-4o-mini";
-
 export async function listOpenAiModels(apiKey: string): Promise<ProviderModelInfo[]> {
   const response = await fetch("https://api.openai.com/v1/models", {
     headers: {
       Authorization: `Bearer ${apiKey}`
-    }
+    },
+    signal: AbortSignal.timeout(15000)
   });
 
   if (!response.ok) {

@@ -10,13 +10,12 @@ interface GroqModelsResponse {
   }>;
 }
 
-export const groqDefaultModel = "openai/gpt-oss-20b";
-
 export async function listGroqModels(apiKey: string): Promise<ProviderModelInfo[]> {
   const response = await fetch("https://api.groq.com/openai/v1/models", {
     headers: {
       Authorization: `Bearer ${apiKey}`
-    }
+    },
+    signal: AbortSignal.timeout(15000)
   });
 
   if (!response.ok) {

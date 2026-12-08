@@ -5,26 +5,30 @@ export const defaultConfig: ClilyConfig = {
   mode: "balanced",
   provider: {
     name: "gemini",
-    model: "models/gemini-2.5-flash"
+    model: ""
   },
   providers: {
     gemini: {
-      model: "models/gemini-2.5-flash"
+      model: ""
     },
     groq: {
-      model: "openai/gpt-oss-20b"
+      model: ""
     },
     openai: {
-      model: "gpt-4o-mini"
+      model: ""
     },
     openrouter: {
-      model: "openai/gpt-oss-20b"
+      model: ""
+    },
+    custom: {
+      model: ""
     }
   },
   shell: "unknown",
   privacy: {
     maskSecrets: true,
-    sendHistory: true
+    sendHistory: true,
+    readScreen: false
   },
   history: {
     historyLimit: 20

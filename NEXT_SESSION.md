@@ -4,16 +4,16 @@ Use this file to quickly resume work on `clily` in a new chat.
 
 ## Current Project State
 
-- Package metadata is prepared for the `0.3.0` npm release
+- Package metadata is prepared for the `0.4.0` npm release
 - Core CLI is working
 - Setup wizard is working
 - Provider generation now uses AI SDK adapters with lazy-loaded provider modules
-- Gemini, Groq, OpenAI, and OpenRouter are supported providers
+- Gemini, Groq, OpenAI, OpenRouter, and a custom OpenAI compatible address are supported; there is no default model
 - Local safety layer is working, with `expert` mode intentionally bypassing local rule enforcement
 - Config and safety management commands are implemented
 - Root help now shows safety mode values and richer config examples
 - `expert` mode now bypasses local safety checks and relaxes destructive blocking in provider prompts
-- publish preflight now depends on a pinned `ai` version, a `google-logging-utils` override, a targeted `@ai-sdk/provider-utils` override, and local vendor type shims because recent upstream packages shipped broken or incomplete artifacts
+- dependencies are on their latest majors (Node `>=22.22.2`); no version overrides or type shims
 - Last command execution is stored and reused as context
 - API keys are stored in an encrypted local secrets file
 - Basic test setup is now available via `npm run test`
@@ -100,3 +100,7 @@ Clily repo klasorunde projeye devam edelim. Once `PROJECT_PLAN.md`, `NEXT_SESSIO
 - Update `PROJECT_PLAN.md` after meaningful changes
 - Add a new `Change History` row for important milestones
 - Keep docs in sync with actual commands and behavior
+
+## 0.3.1 review fixes
+
+Guarded modes inspect command segments and require confirmation for shell operators, shell wrappers, find delete/exec actions, and common destructive commands including path-qualified executables. Expert remains unchanged. History and session masking share a heuristic; local encryption does not protect against programs running as the same user. Runtime shell detection takes precedence over the indistinguishable saved setup or explicit shell; saved shell is a fallback. `npm audit fix` leaves low-severity provider-utils advisories due to existing pins.

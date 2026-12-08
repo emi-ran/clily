@@ -4,9 +4,11 @@ export const configPathKeys = [
   "provider.name",
   "provider.model",
   "provider.apiKey",
+  "provider.baseUrl",
   "shell",
   "privacy.maskSecrets",
   "privacy.sendHistory",
+  "privacy.readScreen",
   "history.historyLimit"
 ] as const;
 

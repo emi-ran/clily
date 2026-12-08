@@ -19,7 +19,7 @@ CLI command: `clily`
 
 ## Features
 
-- Gemini, Groq, OpenAI, and OpenRouter provider support
+- Gemini, Groq, OpenAI, OpenRouter, and any OpenAI compatible API
 - Interactive setup wizard
 - Safety modes: `safe`, `balanced`, `auto`, `expert`
 - Local `allowlist`, `warnlist`, and `denylist`
@@ -34,11 +34,11 @@ CLI command: `clily`
 - macOS: bash and zsh
 - Linux: bash and zsh
 
-Clily detects your current shell and asks the model for shell-appropriate commands.
+Clily detects your current shell at runtime and asks the model for shell-appropriate commands. On Windows it checks the parent process chain; if detection fails, it uses the saved shell. Existing saved shell values cannot distinguish setup detection from `config set shell`, so a detected shell takes precedence over either.
 
 ## Install
 
-Requirements: Node.js `>=20.11.0`
+Requirements: Node.js `>=22.22.2`
 
 ```bash
 npm install -g @emiran/clily
@@ -90,7 +90,7 @@ clily "show Node.js version" --run
 ## How It Works
 
 1. You write a natural-language request.
-2. Clily asks the selected model for one shell command.
+2. Clily asks the selected model for one shell command. Chat and general questions are answered directly, with nothing to run.
 3. The command is evaluated with the active safety mode and local safety rules.
 4. Clily shows a preview with command, risk, and reason.
 5. You can run, edit, copy, or cancel the command. Edited commands are checked again before execution.
@@ -114,13 +114,9 @@ Without `--run`, every mode still shows the preview action menu. The selected mo
 - `auto`: with `--run`, run low-risk commands unless a local rule blocks them
 - `expert`: bypass local safety checks and ask the model for raw commands; without `--run`, still ask
 
+In guarded modes, shell operators, shell wrappers, find delete/exec actions, and common destructive commands (including path-qualified executables) require confirmation unless a denylist rule blocks them. Rules are checked against command segments and common privilege prefixes; this is a heuristic, not a shell parser.
+
 `expert` mode disables local `allowlist`, `warnlist`, and `denylist` enforcement. It is intended for users who explicitly want no local safety gate. The CLI still requires `--run` for direct execution.
-
-Current publish stability note:
-
-- `ai` is pinned to `6.0.175`
-- `google-logging-utils` is overridden to `1.1.2`
-- `@ai-sdk/provider-utils` is overridden to `4.0.26` for `@ai-sdk/google`, `@ai-sdk/groq`, and `@ai-sdk/openai`
 
 Manage rules from the CLI:
 
@@ -163,11 +159,16 @@ clily config set provider.apiKey YOUR_KEY
 
 ## Privacy And Secret Storage
 
-- secret-like values can be masked before context is sent to a provider
+- secret-like values can be masked before history and session data are stored or sent to a provider; masking is heuristic
+- the last 10 exchanges from the past 24 hours are kept in `conversation.json` next to the config so follow-up questions work; turning history sending off disables this
+- optional, off by default (`privacy.readScreen`, Windows only): clily reads the text currently visible in the terminal and sends it with the request, so you can say "fix that command"; masking is heuristic, so anything on screen may reach the provider
+- API keys are encrypted locally with a key derived from machine and user information; this does not protect them from programs running as the same user
 - shell history can be enabled, limited, or disabled
 - the last command result can be reused as local context
 
 ## Providers
+
+There is no default model: you choose one during setup.
 
 ### Gemini
 
@@ -179,7 +180,19 @@ clily config set provider.apiKey YOUR_KEY
 
 ### OpenAI
 
-- Defaults to `gpt-4o-mini`
+- Model selection is available during setup
+
+### OpenAI compatible (custom address)
+
+Use this for 9router, Ollama, LM Studio, or your own proxy. Setup asks for the
+address (for example `http://localhost:11434/v1`), an optional API key, and the
+model. Changing the address clears the saved key.
+
+```bash
+clily config set provider.name custom
+clily config set provider.baseUrl http://localhost:11434/v1
+clily config set provider.model YOUR_MODEL
+```
 
 ### OpenRouter
 

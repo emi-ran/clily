@@ -3,11 +3,11 @@ import { validateGeneratedClilyCommand } from "./cli-catalog.js";
 import type { ClilyConfig, CommandGenerationContext, GenerateCommandResult, ProviderModelInfo, ProviderName } from "../types.js";
 
 interface ProviderModule {
-  defaultModel: string;
-  listModels(apiKey: string): Promise<ProviderModelInfo[]>;
+  listModels(apiKey: string, baseUrl?: string): Promise<ProviderModelInfo[]>;
   generateCommand(options: {
     apiKey: string;
     model: string;
+    baseUrl?: string;
     mode: ClilyConfig["mode"];
     context: CommandGenerationContext;
   }): Promise<GenerateCommandResult>;
@@ -17,7 +17,6 @@ const providerModules: Record<ProviderName, () => Promise<ProviderModule>> = {
   gemini: async () => {
     const module = await import("./gemini.js");
     return {
-      defaultModel: module.geminiDefaultModel,
       listModels: module.listGeminiModels,
       generateCommand: module.generateGeminiCommand
     };
@@ -25,7 +24,6 @@ const providerModules: Record<ProviderName, () => Promise<ProviderModule>> = {
   groq: async () => {
     const module = await import("./groq.js");
     return {
-      defaultModel: module.groqDefaultModel,
       listModels: module.listGroqModels,
       generateCommand: module.generateGroqCommand
     };
@@ -33,7 +31,6 @@ const providerModules: Record<ProviderName, () => Promise<ProviderModule>> = {
   openai: async () => {
     const module = await import("./openai.js");
     return {
-      defaultModel: module.openAiDefaultModel,
       listModels: module.listOpenAiModels,
       generateCommand: module.generateOpenAiCommand
     };
@@ -41,24 +38,40 @@ const providerModules: Record<ProviderName, () => Promise<ProviderModule>> = {
   openrouter: async () => {
     const module = await import("./openrouter.js");
     return {
-      defaultModel: module.openRouterDefaultModel,
       listModels: module.listOpenRouterModels,
       generateCommand: module.generateOpenRouterCommand
+    };
+  },
+  custom: async () => {
+    const module = await import("./custom.js");
+    return {
+      listModels: module.listCustomModels,
+      generateCommand: module.generateCustomCommand
     };
   }
 };
 
 export async function generateCommand(config: ClilyConfig, context: CommandGenerationContext): Promise<GenerateCommandResult> {
-  if (!config.provider.apiKey) {
+  const isCustom = config.provider.name === "custom";
+  const baseUrl = isCustom ? config.providers.custom.baseUrl : undefined;
+
+  if (!config.provider.apiKey && !isCustom) {
     throw new Error(`No API key found. Run \`clily --setup\` to configure ${config.provider.name}.`);
+  }
+  if (isCustom && !baseUrl) {
+    throw new Error("No address is set for the custom provider. Run `clily settings`.");
+  }
+  if (!config.provider.model) {
+    throw new Error("No model selected. Run `clily settings` and choose one.");
   }
 
   let result: GenerateCommandResult;
   try {
     const provider = await providerModules[config.provider.name]();
     result = await provider.generateCommand({
-      apiKey: config.provider.apiKey,
+      apiKey: config.provider.apiKey ?? "",
       model: config.provider.model,
+      baseUrl,
       mode: config.mode,
       context
     });
@@ -77,18 +90,10 @@ export async function generateCommand(config: ClilyConfig, context: CommandGener
   };
 }
 
-export async function listProviderModels(provider: ProviderName, apiKey: string): Promise<ProviderModelInfo[]> {
+export async function listProviderModels(provider: ProviderName, apiKey: string, baseUrl?: string): Promise<ProviderModelInfo[]> {
   try {
-    return (await providerModules[provider]()).listModels(apiKey);
+    return (await providerModules[provider]()).listModels(apiKey, baseUrl);
   } catch (error) {
     throw toUserFacingProviderError(error, provider);
   }
-}
-
-export async function validateProviderApiKey(provider: ProviderName, apiKey: string): Promise<void> {
-  await listProviderModels(provider, apiKey);
-}
-
-export async function getDefaultProviderModel(provider: ProviderName): Promise<string> {
-  return (await providerModules[provider]()).defaultModel;
 }

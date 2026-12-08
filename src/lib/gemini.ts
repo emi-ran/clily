@@ -4,8 +4,6 @@ import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { generateCommandWithModel } from "./provider-shared.js";
 import type { CommandGenerationContext, GenerateCommandResult, ProviderModelInfo, SafetyMode } from "../types.js";
 
-export const geminiDefaultModel = "models/gemini-2.5-flash";
-
 function createGeminiClient(apiKey: string): GoogleGenAI {
   return new GoogleGenAI({ apiKey });
 }

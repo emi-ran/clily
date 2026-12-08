@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { createRequire } from "node:module";
 import { Command } from "commander";
 import {
   addSafetyPattern,
@@ -22,8 +23,9 @@ import {
   runCommand
 } from "./lib/runner.js";
 import { evaluateSafety } from "./lib/safety.js";
-import { loadSessionRecord, saveLastExecution } from "./lib/session.js";
-import { formatNotice } from "./lib/ui.js";
+import { loadScreenContext } from "./lib/screen.js";
+import { loadConversation, loadSessionRecord, saveConversationOutput, saveConversationTurn, saveLastExecution } from "./lib/session.js";
+import { formatAnswer, formatNotice, startSpinner } from "./lib/ui.js";
 import { maybePrintUpdateNotification, refreshUpdateStateInBackground } from "./lib/update.js";
 import { getLanguage, getLocale, setLanguage, translate } from "./lib/i18n.js";
 import { runSettings, tryHandleLocalClilyRequest } from "./settings.js";
@@ -42,12 +44,14 @@ try {
 setLanguage(initialLang);
 const t = getLocale();
 
+const { version } = createRequire(import.meta.url)("../package.json") as { version: string };
 const program = new Command();
 const configCommand = program.command("config");
 const safetyCommand = program.command("safety");
 
 program
   .name("clily")
+  .version(version, "-v, --version", t.cli.versionOption)
   .description(t.cli.description)
   .addHelpText("after", t.cli.helpAfter)
   .showHelpAfterError();
@@ -170,20 +174,37 @@ program.parseAsync(process.argv).catch((error: unknown) => {
 
 async function handlePrompt(request: string, forceRun: boolean): Promise<void> {
   const config = await loadConfig();
+  const detectedShell = detectShell();
+  config.shell = detectedShell === "unknown" ? config.shell : detectedShell;
   const history = await loadHistoryContext(config);
   const session = await loadSessionRecord(config);
+  const conversation = await loadConversation(config);
   const t = getLocale();
+  // Read before the spinner starts drawing on the screen.
+  const screen = loadScreenContext(config);
 
+  const stopSpinner = startSpinner();
   let result = await generateCommand(config, {
     request,
     os: detectOsLabel(),
-    shell: config.shell || detectShell(),
+    shell: config.shell,
     history,
     session: session ?? undefined,
+    conversation,
+    screen,
     lang: config.lang || "en"
-  });
+  }).finally(stopSpinner);
 
-  const shell = config.shell || detectShell();
+  if (!result.command && result.answer) {
+    console.log(formatAnswer(result.answer, process.stdout.isTTY));
+    await saveConversationTurn(config, request, result.answer);
+    return;
+  }
+
+  // Saved before the confirmation so a cancelled suggestion can still be referred to.
+  await saveConversationTurn(config, request, result.command ? `Suggested command: ${result.command}` : result.reason);
+
+  const shell = config.shell;
   while (true) {
     const safety = evaluateSafety(config, result);
     printCommandPreview(result, safety);
@@ -234,6 +255,7 @@ async function handlePrompt(request: string, forceRun: boolean): Promise<void> {
   const execution = await runCommand(result.command, shell);
   await saveCommandHistory(config, result.command);
   await saveLastExecution(config, execution);
+  await saveConversationOutput(config, execution);
 
   if (execution.exitCode !== 0) {
     process.exitCode = execution.exitCode;

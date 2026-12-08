@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const safetyModeSchema = z.enum(["safe", "balanced", "auto", "expert"]);
-export const providerNameSchema = z.enum(["gemini", "groq", "openai", "openrouter"]);
+export const providerNameSchema = z.enum(["gemini", "groq", "openai", "openrouter", "custom"]);
 export const shellNameSchema = z.enum(["powershell", "cmd", "bash", "zsh", "unknown"]);
 
 export const configSchema = z.object({
@@ -9,26 +9,31 @@ export const configSchema = z.object({
   mode: safetyModeSchema,
   provider: z.object({
     name: providerNameSchema,
-    model: z.string().min(1)
+    model: z.string()
   }),
   providers: z.object({
     gemini: z.object({
-      model: z.string().min(1)
+      model: z.string()
     }).optional(),
     groq: z.object({
-      model: z.string().min(1)
+      model: z.string()
     }).optional(),
     openai: z.object({
-      model: z.string().min(1)
+      model: z.string()
     }).optional(),
     openrouter: z.object({
-      model: z.string().min(1)
+      model: z.string()
+    }).optional(),
+    custom: z.object({
+      model: z.string(),
+      baseUrl: z.string().optional()
     }).optional()
   }).optional(),
   shell: shellNameSchema,
   privacy: z.object({
     maskSecrets: z.boolean(),
-    sendHistory: z.boolean()
+    sendHistory: z.boolean(),
+    readScreen: z.boolean().default(false)
   }),
   history: z.object({
     historyLimit: z.number().int().min(0)

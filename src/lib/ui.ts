@@ -70,3 +70,38 @@ function wrapText(value: string, width: number): string[] {
 
   return lines;
 }
+
+export function formatAnswer(answer: string, decorate: boolean): string {
+  if (!decorate) {
+    return answer;
+  }
+
+  const width = getUiWidth() - 2;
+  const lines = answer.split("\n").flatMap((line) => line.length <= width ? [line] : wrapText(line, width));
+  const [first = "", ...rest] = lines;
+  return ["", `${pc.cyan("●")} ${first}`, ...rest.map((line) => `  ${line}`)].join("\n");
+}
+
+export function startSpinner(stream: NodeJS.WriteStream = process.stderr): () => void {
+  if (!stream.isTTY) {
+    return () => {};
+  }
+
+  // Plain ASCII frames render in every Windows console font.
+  const frames = ["|", "/", "-", "\\"];
+  const startedAt = Date.now();
+  let index = 0;
+  const draw = () => {
+    stream.cursorTo(0);
+    stream.write(`${frames[index++ % frames.length]} ${Math.floor((Date.now() - startedAt) / 1000)}s`);
+  };
+
+  draw();
+  const timer = setInterval(draw, 120);
+
+  return () => {
+    clearInterval(timer);
+    stream.cursorTo(0);
+    stream.clearLine(0);
+  };
+}

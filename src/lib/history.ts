@@ -23,9 +23,10 @@ function getHistoryPath(shell: ShellName): string | null {
 
 export function sanitizeHistoryLine(line: string): string {
   return line
-    .replace(/(api[_-]?key\s*[=:]\s*)([^\s]+)/gi, "$1[masked]")
-    .replace(/(token\s*[=:]\s*)([^\s]+)/gi, "$1[masked]")
+    .replace(/((?:api[_-]?key|token|password|passwd|secret|[A-Za-z0-9_]*(?:_PAT|_TOKEN))\s*[=:]\s*)(?:"[^"]*"|'[^']*'|[^\s;&|]+)/gi, "$1[masked]")
+    .replace(/((?:--?(?:password|passwd|token|api[_-]?key)|provider\.apiKey)\s+)(?:"[^"]*"|'[^']*'|[^\s;&|]+)/gi, "$1[masked]")
     .replace(/(bearer\s+)([^\s]+)/gi, "$1[masked]")
+    .replace(/\b(?:sk-|ghp_|github_pat_|gsk_|AIza)[A-Za-z0-9_-]+/g, "[masked-secret]")
     .replace(/([A-Za-z0-9_\-.]*\.env[^\s]*)/g, "[masked-env-ref]")
     .replace(/[A-Za-z0-9_\-]{24,}\.[A-Za-z0-9_\-]{24,}(\.[A-Za-z0-9_\-]{10,})?/g, "[masked-token]")
     .replace(/[A-Fa-f0-9]{32,}/g, "[masked-secret]");

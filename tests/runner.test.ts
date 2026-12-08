@@ -1,3 +1,4 @@
+import { runCommand } from "../src/lib/runner.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -66,4 +67,9 @@ test("force run skips confirmation in expert mode because local safety is bypass
     canSkipConfirmationWithForceRun(true, createResult({ riskLevel: "low" }), createSafety({ match: "none", shouldConfirm: false })),
     true
   );
+});
+
+test("cmd keeps Turkish characters and quotes", { skip: process.platform !== "win32" }, async () => {
+  const result = await runCommand('echo "İyiyim, teşekkürler ığ"', "cmd");
+  assert.equal(result.stdout.trim(), '"İyiyim, teşekkürler ığ"');
 });

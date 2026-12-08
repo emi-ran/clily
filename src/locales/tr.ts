@@ -36,7 +36,7 @@ export const tr: LocaleType = {
       "",
       "Desteklenen yollar:",
       "  lang | mode | provider.name | provider.model | provider.apiKey",
-      "  shell | privacy.maskSecrets | privacy.sendHistory | history.historyLimit",
+      "  shell | privacy.maskSecrets | privacy.sendHistory | privacy.readScreen | history.historyLimit",
       "",
       "Örnekler:",
       "  clily config set mode safe",
@@ -74,6 +74,7 @@ export const tr: LocaleType = {
     setupOption: "Başka bir şey yapmadan önce kurulum sihirbazını çalıştırır",
     showConfigOption: "Yapılandırma dosyası yolunu yazdırır ve çıkar",
     runOption: "Yerel güvenlik kuralları izin verdiğinde üretilen komutu doğrudan çalıştırır",
+    versionOption: "kurulu sürümü göster",
     helpOption: "Komut yardımını gösterir",
     usageHeading: "Kullanım:",
     argumentsHeading: "Argümanlar:",
@@ -101,7 +102,10 @@ export const tr: LocaleType = {
     differentKeyPrompt: "Farklı bir {label} girmek ister misiniz?",
     keyRequiredError: "{provider} kurulumu için çalışan bir API anahtarı gereklidir.",
     fetchModelsError: "{label} listesi alınamadı ({error}). Tekrar denensin mi?",
-    fallbackNotice: "{label} listesi alınamadı. {fallback} varsayılan olarak kullanılacak.",
+    modelManualPrompt: "Model adını yazın",
+    modelRequired: "Model adı gerekli.",
+    baseUrlPrompt: "OpenAI uyumlu API adresi (ör. http://localhost:11434/v1)",
+    customApiKeyLabel: "API anahtarı (gerekmiyorsa boş bırakın)",
     maskSecretsPrompt: "Bağlamı göndermeden önce gizli bilgileri (şifre, token vb.) maskelensin mi?",
     sendHistoryPrompt: "Temizlenmiş terminal geçmişi bağlam olarak kullanılsın mı?",
     historyLimitPrompt: "Geçmiş sınırı (0 geçmişi devre dışı bırakır)",
@@ -121,6 +125,10 @@ export const tr: LocaleType = {
     maskSecrets: {
       true: "Gizli bilgileri maskele",
       false: "Maskeleme"
+    },
+    readScreen: {
+      true: "Ekrandaki yazıyı gönder",
+      false: "Ekranı okuma"
     },
     sendHistory: {
       true: "Geçmişi kullan",
@@ -169,9 +177,12 @@ export const tr: LocaleType = {
       groqModel: "Groq modeli",
       openaiModel: "OpenAI modeli",
       openrouterModel: "OpenRouter modeli",
+      customModel: "Özel model",
+      customBaseUrl: "Özel adres",
       shell: "Terminal/Shell",
       maskSecrets: "Sırları maskele",
       sendHistory: "Geçmişi gönder",
+      readScreen: "Ekranı gör",
       historyLimit: "Geçmiş sınırı",
       allowlist: "Güvenli Liste",
       warnlist: "Uyarı Listesi",

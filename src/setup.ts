@@ -2,9 +2,10 @@ import { input, password, select } from "@inquirer/prompts";
 import pc from "picocolors";
 import { getProviderApiKey } from "./config/secrets.js";
 import { configExists, createConfig, loadConfig, saveConfig } from "./config/store.js";
+import { normalizeBaseUrl } from "./lib/base-url.js";
 import { detectShell } from "./lib/detect.js";
 import { isProviderAuthenticationError } from "./lib/provider-error.js";
-import { getDefaultProviderModel, listProviderModels } from "./lib/provider.js";
+import { listProviderModels } from "./lib/provider.js";
 import { formatKeyValue, formatNotice, formatPanel, formatWrappedValue } from "./lib/ui.js";
 import { getLanguage, getLocale, setLanguage, translate } from "./lib/i18n.js";
 import type {
@@ -60,6 +61,8 @@ export function formatProviderName(provider: ProviderName): string {
       return "OpenAI";
     case "openrouter":
       return "OpenRouter";
+    case "custom":
+      return getLanguage() === "en" ? "OpenAI compatible" : "OpenAI uyumlu";
   }
 }
 
@@ -118,28 +121,28 @@ async function promptOptionalApiKey(options: {
   return value.trim() || options.savedApiKey;
 }
 
-async function getProviderDefaults(provider: ProviderName): Promise<{ apiKeyLabel: string; model: string; modelLabel: string }> {
+function promptModelName(currentModel: string): Promise<string> {
   const t = getLocale();
-  const providerLabel = formatProviderName(provider);
-  return {
-    apiKeyLabel: translate(t.setup.apiKeyLabel, { provider: providerLabel }),
-    model: await getDefaultProviderModel(provider),
-    modelLabel: translate(t.setup.modelLabel, { provider: providerLabel })
-  };
+  return input({
+    message: t.setup.modelManualPrompt,
+    default: currentModel || undefined,
+    validate(value: string) {
+      return value.trim().length > 0 ? true : t.setup.modelRequired;
+    }
+  }).then((value) => value.trim());
 }
 
-async function selectProviderModel(provider: ProviderName, apiKey: string, fallbackModel: string): Promise<string> {
+async function selectProviderModel(provider: ProviderName, apiKey: string, currentModel: string, baseUrl?: string): Promise<string> {
   const t = getLocale();
-  const providerLabel = formatProviderName(provider);
-  const models = sortModels(await listProviderModels(provider, apiKey));
+  const models = sortModels(await listProviderModels(provider, apiKey, baseUrl));
   if (models.length === 0) {
-    return fallbackModel;
+    return promptModelName(currentModel);
   }
 
   return select<string>({
-    message: translate(t.setup.modelPrompt, { provider: providerLabel }),
+    message: translate(t.setup.modelPrompt, { provider: formatProviderName(provider) }),
     choices: models.map(formatModelChoice),
-    default: fallbackModel,
+    default: currentModel || undefined,
     pageSize: 12
   });
 }
@@ -148,8 +151,9 @@ async function chooseProviderModel(options: {
   provider: ProviderName;
   apiKey: string;
   apiKeyLabel: string;
-  fallbackModel: string;
+  currentModel: string;
   modelLabel: string;
+  baseUrl?: string;
 }): Promise<{ apiKey: string; model: string }> {
   let apiKey = options.apiKey;
   const t = getLocale();
@@ -158,7 +162,7 @@ async function chooseProviderModel(options: {
     try {
       return {
         apiKey,
-        model: await selectProviderModel(options.provider, apiKey, options.fallbackModel)
+        model: await selectProviderModel(options.provider, apiKey, options.currentModel, options.baseUrl)
       };
     } catch (error) {
       if (isPromptCancelled(error)) {
@@ -191,17 +195,16 @@ async function chooseProviderModel(options: {
         message: translate(t.setup.fetchModelsError, { label: options.modelLabel.toLowerCase(), error: errorMsg }),
         defaultValue: true,
         trueLabel: getLanguage() === "en" ? "Retry" : "Yeniden Dene",
-        falseLabel: getLanguage() === "en" ? "Use fallback" : "Varsayılanı Kullan"
+        falseLabel: getLanguage() === "en" ? "Type the model name" : "Model adını elle yaz"
       });
 
       if (retry) {
         continue;
       }
 
-      console.log(formatNotice("warning", translate(t.setup.fallbackNotice, { label: options.modelLabel.toLowerCase(), fallback: options.fallbackModel })));
       return {
         apiKey,
-        model: options.fallbackModel
+        model: await promptModelName(options.currentModel)
       };
     }
   }
@@ -228,7 +231,8 @@ export async function promptProviderConfiguration(
     { name: "Gemini", value: "gemini", description: "Google Gemini Developer API" },
     { name: "Groq", value: "groq", description: "Groq OpenAI-compatible API" },
     { name: "OpenAI", value: "openai", description: "OpenAI API" },
-    { name: "OpenRouter", value: "openrouter", description: "Unified model gateway with many providers" }
+    { name: "OpenRouter", value: "openrouter", description: "Unified model gateway with many providers" },
+    { name: formatProviderName("custom"), value: "custom", description: "9router, Ollama, LM Studio, ..." }
   ];
   if (backLabel) {
     choices.push({ name: backLabel, value: "back" });
@@ -243,21 +247,41 @@ export async function promptProviderConfiguration(
     return undefined;
   }
 
-  const providerDefaults = await getProviderDefaults(provider);
-  const savedApiKey = await getProviderApiKey(provider);
-  const defaultModel = existingConfig.providers?.[provider]?.model || providerDefaults.model;
+  const providerLabel = formatProviderName(provider);
+  const isCustom = provider === "custom";
+  const apiKeyLabel = isCustom ? t.setup.customApiKeyLabel : translate(t.setup.apiKeyLabel, { provider: providerLabel });
+  const previousBaseUrl = existingConfig.providers?.custom?.baseUrl;
+
+  let baseUrl: string | undefined;
+  if (isCustom) {
+    baseUrl = normalizeBaseUrl(await input({
+      message: t.setup.baseUrlPrompt,
+      default: previousBaseUrl,
+      validate(value: string) {
+        try {
+          normalizeBaseUrl(value);
+          return true;
+        } catch (error) {
+          return error instanceof Error ? error.message : String(error);
+        }
+      }
+    }));
+  }
+
+  // A key saved for another address must not be sent to the new one.
+  const savedApiKey = isCustom && baseUrl !== previousBaseUrl ? undefined : await getProviderApiKey(provider);
 
   let apiKey = savedApiKey ?? "";
   if (savedApiKey) {
     apiKey = await promptOptionalApiKey({
-      message: providerDefaults.apiKeyLabel,
+      message: apiKeyLabel,
       savedApiKey
     });
   }
 
   if (!apiKey) {
     apiKey = await password({
-      message: providerDefaults.apiKeyLabel,
+      message: apiKeyLabel,
       mask: "*"
     });
   }
@@ -265,15 +289,17 @@ export async function promptProviderConfiguration(
   const providerSelection = await chooseProviderModel({
     provider,
     apiKey,
-    apiKeyLabel: providerDefaults.apiKeyLabel,
-    fallbackModel: defaultModel,
-    modelLabel: providerDefaults.modelLabel
+    apiKeyLabel,
+    currentModel: existingConfig.providers?.[provider]?.model ?? "",
+    modelLabel: translate(t.setup.modelLabel, { provider: providerLabel }),
+    baseUrl
   });
 
   return {
     name: provider,
     model: providerSelection.model,
-    apiKey: providerSelection.apiKey
+    apiKey: providerSelection.apiKey,
+    baseUrl
   };
 }
 
@@ -331,6 +357,7 @@ export async function promptPrivacyConfiguration(
 
   return {
     privacy: {
+      ...privacy,
       maskSecrets,
       sendHistory
     },
@@ -376,7 +403,8 @@ export async function runSetup(): Promise<ClilyConfig> {
     providers: {
       ...existingConfig.providers,
       [provider.name]: {
-        model: provider.model
+        model: provider.model,
+        baseUrl: provider.baseUrl
       }
     },
     privacy: context.privacy,

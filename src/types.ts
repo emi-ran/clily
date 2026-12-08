@@ -1,12 +1,13 @@
 export type SafetyMode = "safe" | "balanced" | "auto" | "expert";
 
-export type ProviderName = "gemini" | "groq" | "openai" | "openrouter";
+export type ProviderName = "gemini" | "groq" | "openai" | "openrouter" | "custom";
 
 export type ShellName = "powershell" | "cmd" | "bash" | "zsh" | "unknown";
 
 export interface PrivacyConfig {
   maskSecrets: boolean;
   sendHistory: boolean;
+  readScreen: boolean;
 }
 
 export interface HistoryConfig {
@@ -17,10 +18,12 @@ export interface ProviderConfig {
   name: ProviderName;
   model: string;
   apiKey?: string;
+  baseUrl?: string;
 }
 
 export interface ProviderProfile {
   model: string;
+  baseUrl?: string;
 }
 
 export type ProviderProfiles = Record<ProviderName, ProviderProfile>;
@@ -58,6 +61,7 @@ export interface ProviderModelInfo {
 
 export interface GenerateCommandResult {
   command: string;
+  answer?: string;
   shell: string;
   intent: string;
   confidence: number;
@@ -83,7 +87,15 @@ export interface CommandGenerationContext {
   shell: ShellName;
   history: string[];
   session?: CommandExecutionRecord;
+  conversation?: ConversationTurn[];
+  screen?: string;
   lang: "en" | "tr";
+}
+
+export interface ConversationTurn {
+  request: string;
+  reply: string;
+  at: string;
 }
 
 export interface CommandExecutionRecord {

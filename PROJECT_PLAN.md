@@ -185,9 +185,17 @@ Record notable edits here so a future session can quickly resume.
 | 2026-07-23 | Codex | Added a localized interactive settings menu, simplified help output, local Clily settings intents, canonical self-command validation, and run/edit/copy/cancel preview actions. |
 | 2026-07-23 | Codex | Clarified safety mode versus `--run` behavior, made Safe confirmation strict, fixed Turkish mode labels, and added Back navigation to settings submenus. |
 | 2026-07-23 | Codex | Prepared the backward-compatible settings and CLI improvements as version `0.3.0`, localized the cached npm update notice, and refreshed release documentation. |
+| 2026-12-08 | Claude | Added the custom OpenAI compatible provider, removed default models, and removed the `@ai-sdk/provider-utils` overrides that broke the OpenAI adapter after the audit fix. |
+| 2026-12-08 | Claude | Upgraded every dependency to its latest major, raised the Node requirement to `>=22.22.2`, removed overrides and type shims, and set version `0.4.0`. |
+| 2026-12-08 | Claude | Chat and knowledge questions are answered directly without a command; added a waiting spinner on stderr. |
+| 2026-12-08 | Claude | Added short conversation memory for follow-up questions and wrapped, marked terminal output for direct answers. |
+| 2026-12-08 | Claude | Added opt-in terminal screen context (`privacy.readScreen`), kept command output in conversation memory, and clipped long output from the middle. |
+| 2026-12-08 | Claude | Added `clily -v, --version`. |
 
 ## Notes
 
 - Keep this file updated as implementation decisions become final.
 - When a bug is fixed, move it from `Active` to `Resolved` with a short note.
 - Add a new row to `Change History` for meaningful project updates.
+
+| 2026-12-08 | Codex | Hardened guarded safety checks, shared history/session secret masking, runtime shell detection, and updated dependencies for 0.3.1. |

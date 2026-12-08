@@ -14,13 +14,12 @@ interface OpenRouterModelsResponse {
   }>;
 }
 
-export const openRouterDefaultModel = "openai/gpt-oss-20b";
-
 export async function listOpenRouterModels(apiKey: string): Promise<ProviderModelInfo[]> {
   const response = await fetch("https://openrouter.ai/api/v1/models", {
     headers: {
       Authorization: `Bearer ${apiKey}`
-    }
+    },
+    signal: AbortSignal.timeout(15000)
   });
 
   if (!response.ok) {

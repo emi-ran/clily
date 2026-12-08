@@ -19,7 +19,7 @@ CLI komutu: `clily`
 
 ## Özellikler
 
-- Gemini, Groq, OpenAI ve OpenRouter provider desteği
+- Gemini, Groq, OpenAI, OpenRouter ve OpenAI uyumlu her API desteği
 - İnteraktif setup wizard
 - Güvenlik modları: `safe`, `balanced`, `auto`, `expert`
 - Yerel `allowlist`, `warnlist`, `denylist`
@@ -38,7 +38,7 @@ Clily aktif shell'i algılar ve modele shell'e uygun komut istemeye çalışır.
 
 ## Kurulum
 
-Gereksinim: Node.js `>=20.11.0`
+Gereksinim: Node.js `>=22.22.2`
 
 ```bash
 npm install -g @emiran/clily
@@ -90,7 +90,7 @@ clily "node sürümünü göster" --run
 ## Nasıl Çalışır?
 
 1. Doğal dilde isteğini yazarsın.
-2. Clily seçili modele tek bir shell komutu ürettirir.
+2. Clily seçili modele tek bir shell komutu ürettirir. Sohbet ve genel sorular doğrudan cevaplanır, çalıştırılacak komut üretilmez.
 3. Üretilen komut aktif güvenlik modu ve yerel güvenlik kurallarıyla değerlendirilir.
 4. Komut, risk ve gerekçe ile birlikte önizleme gösterilir.
 5. Komutu çalıştırabilir, düzenleyebilir, panoya kopyalayabilir veya iptal edebilirsin. Düzenlenen komut çalıştırılmadan önce yeniden denetlenir.
@@ -114,13 +114,9 @@ Güvenlik modları:
 - `auto`: `--run` ile düşük riskli komutları yerel bir kural engellemedikçe çalıştırır
 - `expert`: yerel güvenlik kontrollerini atlar ve modelden ham komut ister; `--run` yoksa yine sorar
 
+Korunan modlarda shell operatörleri, shell sarmalayıcıları, find delete/exec işlemleri ve tam yol kullananlar dahil yaygın yıkıcı komutlar, denylist tarafından engellenmedikçe onay gerektirir. Kurallar komut parçalarına ve yaygın yetki öneklerinin arkasına uygulanır; bu kontrol tam bir shell ayrıştırıcısı değildir.
+
 `expert` modu yerel `allowlist`, `warnlist` ve `denylist` denetimini kapatır. Yerel safety katmanı olmadan çalışmak isteyen kullanıcılar içindir. Doğrudan çalıştırma için yine `--run` gerekir.
-
-Mevcut publish kararlılığı notu:
-
-- `ai` sürümü `6.0.175` olarak sabitlendi
-- `google-logging-utils` `1.1.2` sürümüne override edildi
-- `@ai-sdk/provider-utils`, `@ai-sdk/google`, `@ai-sdk/groq` ve `@ai-sdk/openai` için `4.0.26` sürümüne override edildi
 
 Örnek kural yönetimi:
 
@@ -163,11 +159,17 @@ clily config set provider.apiKey YOUR_KEY
 
 ## Gizlilik ve Secret Storage
 
+API anahtarları makine ve kullanıcı bilgilerinden türetilen bir anahtarla şifrelenir; aynı kullanıcı olarak çalışan programlara karşı koruma sağlamaz. Maskeleme yaklaşık kurallara dayanır.
+
 - secret benzeri değerler modele gitmeden önce maskelenebilir
+- takip soruları çalışsın diye son 24 saatteki en fazla 10 konuşma, ayar dosyasının yanındaki `conversation.json` içinde tutulur; geçmiş gönderimi kapalıysa bu da kapanır
+- isteğe bağlı, varsayılan kapalı (`privacy.readScreen`, yalnız Windows): clily terminalde o an görünen yazıyı okuyup istekle gönderir, böylece "komutun doğrusunu gir" diyebilirsin; maskeleme kalıba dayalıdır, ekrandaki her şey sağlayıcıya gidebilir
 - shell history açılabilir, sınırlanabilir veya kapatılabilir
 - son komut sonucu yerel bağlam olarak tekrar kullanılabilir
 
 ## Provider'lar
+
+Varsayılan model yoktur; kurulumda siz seçersiniz.
 
 ### Gemini
 
@@ -179,7 +181,19 @@ clily config set provider.apiKey YOUR_KEY
 
 ### OpenAI
 
-- varsayılan olarak `gpt-4o-mini` ile gelir
+- model seçimi kurulumda yapılır
+
+### OpenAI uyumlu (özel adres)
+
+9router, Ollama, LM Studio veya kendi proxy'niz için kullanılır. Kurulum adresi
+(ör. `http://localhost:11434/v1`), isteğe bağlı API anahtarını ve modeli sorar.
+Adres değişince kayıtlı anahtar silinir.
+
+```bash
+clily config set provider.name custom
+clily config set provider.baseUrl http://localhost:11434/v1
+clily config set provider.model MODEL_ADI
+```
 
 ### OpenRouter
 
