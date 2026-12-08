@@ -2,7 +2,26 @@
 
 English | [Türkçe](README.tr.md)
 
-`clily` turns natural language into a single shell command, applies mode-aware local safety checks, and lets you run or cancel it.
+**Mistyped a command? Say `clily "fix that"`.** `clily` turns plain language into a shell command for PowerShell, CMD, bash and zsh, shows it to you, and runs it when you say so. On Windows it can also read what is on your terminal screen, so you do not have to copy the error.
+
+```text
+C:\>gti status
+'gti' is not recognized as an internal or external command
+
+C:\>clily "fix that command"
+  git status        <- review it, then run or cancel
+```
+
+```bash
+npm install -g @emiran/clily
+clily setup
+```
+
+Screen reading is Windows only and off by default, because whatever is visible gets sent to your model provider (see [Privacy](#privacy-and-secret-storage)):
+
+```bash
+clily config set privacy.readScreen true
+```
 
 ![Clily command preview and run flow](assets/preview-run.png)
 
@@ -11,15 +30,15 @@ CLI command: `clily`
 
 ## Why Clily
 
-- Turn plain English into shell commands
-- Keep a local safety layer between the model and your terminal when your selected mode enables it
-- Review the generated command before execution
-- Reuse local context such as recent shell history and the last command result
-- Work across Windows, macOS, and Linux
+- **Fix and explain errors** from what is on screen (Windows) or from the last command it ran
+- **Follow up naturally:** recent exchanges and command output are remembered
+- **Ask questions too:** "what does git rebase do" gets an answer, not a command
+- **Stay in control:** preview before running, with local safety checks unless you pick `expert` mode
+- **Bring your own model:** Gemini, Groq, OpenAI, OpenRouter, or any OpenAI compatible API
+- **English and Turkish** interface
 
 ## Features
 
-- Gemini, Groq, OpenAI, OpenRouter, and any OpenAI compatible API
 - Interactive setup wizard
 - Safety modes: `safe`, `balanced`, `auto`, `expert`
 - Local `allowlist`, `warnlist`, and `denylist`

@@ -2,7 +2,26 @@
 
 [English](README.md) | Türkçe
 
-`clily`, doğal dille yazdığın isteği tek bir shell komutuna dönüştürür, seçili moda göre yerel güvenlik kontrolleri uygular ve sonra çalıştırıp çalıştırmamayı sana bırakır.
+**Komutu yanlış mı yazdın? `clily "düzelt"` de.** `clily`, normal cümleyle yazdığın isteği PowerShell, CMD, bash ve zsh komutuna çevirir, önce gösterir, onaylarsan çalıştırır. Windows'ta terminal ekranındaki yazıyı da okuyabilir; hatayı kopyalaman gerekmez.
+
+```text
+C:\>gti status
+'gti' is not recognized as an internal or external command
+
+C:\>clily "komutun doğrusunu gir"
+  git status        <- bak, sonra çalıştır ya da vazgeç
+```
+
+```bash
+npm install -g @emiran/clily
+clily setup
+```
+
+Ekran okuma yalnız Windows'ta çalışır ve varsayılan olarak kapalıdır, çünkü ekranda görünenler model sağlayıcına gönderilir:
+
+```bash
+clily config set privacy.readScreen true
+```
 
 ![Clily komut önizleme ve çalıştırma akışı](assets/preview-run.png)
 
@@ -11,15 +30,15 @@ CLI komutu: `clily`
 
 ## Neden Clily?
 
-- Normal cümlelerle terminal komutu üretir
-- Seçili mod izin verdiğinde model ile terminal arasına yerel güvenlik katmanı koyar
-- Komutu çalıştırmadan önce önizleme gösterir
-- Son komut sonucu ve yerel geçmişi bağlam olarak kullanabilir
-- Windows, macOS ve Linux'ta çalışır
+- **Hatayı düzeltir ve açıklar:** ekrandakine (Windows) ya da çalıştırdığı son komuta bakar
+- **Takip sorusu sorabilirsin:** son konuşmaları ve komut çıktılarını hatırlar
+- **Soru da sorabilirsin:** "git rebase ne yapar" yazınca komut değil cevap gelir
+- **Kontrol sende:** çalıştırmadan önce önizleme; `expert` modunu seçmedikçe yerel güvenlik kontrolleri
+- **Modeli sen seç:** Gemini, Groq, OpenAI, OpenRouter ya da OpenAI uyumlu herhangi bir API
+- **Türkçe ve İngilizce** arayüz
 
 ## Özellikler
 
-- Gemini, Groq, OpenAI, OpenRouter ve OpenAI uyumlu her API desteği
 - İnteraktif setup wizard
 - Güvenlik modları: `safe`, `balanced`, `auto`, `expert`
 - Yerel `allowlist`, `warnlist`, `denylist`
