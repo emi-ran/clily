@@ -4,7 +4,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { buildUserPrompt } from "../src/lib/provider-prompt.js";
-import { loadScreenContext, prepareScreenText } from "../src/lib/screen.js";
+import { loadScreenContext, loadScreenContextAsync, prepareScreenText } from "../src/lib/screen.js";
 import { loadConversation, saveConversationOutput, saveConversationTurn } from "../src/lib/session.js";
 import { formatAnswer } from "../src/lib/ui.js";
 import type { ClilyConfig } from "../src/types.js";
@@ -155,4 +155,35 @@ test("a custom provider without a key is not reported as missing", () => {
 
   assert.match(formatConfig(config), /optional|isteğe/);
   assert.doesNotMatch(formatConfig(config), /model.*unknown/i);
+});
+
+test("prepareScreenText strips the trailing clily invocation while keeping prior context", () => {
+  const psScreen = [
+    "PS C:\\Users\\emiran> test komutu",
+    "test : The term 'test' is not recognized",
+    "PS C:\\Users\\emiran> clily \"en son ne yazdım\""
+  ].join("\r\n");
+  assert.equal(
+    prepareScreenText(psScreen, true),
+    "PS C:\\Users\\emiran> test komutu\ntest : The term 'test' is not recognized"
+  );
+
+  const cmdWithEnv = [
+    "C:\\Users\\emiran>clily \"ilk soru\"",
+    "Cevap 1",
+    "C:\\Users\\emiran>set CLILY_DEBUG_SCREEN=1 && clily \"en son ne yazdım\"",
+    "[clily:screen] captured 100 chars"
+  ].join("\r\n");
+  assert.equal(
+    prepareScreenText(cmdWithEnv, true),
+    "C:\\Users\\emiran>clily \"ilk soru\"\nCevap 1"
+  );
+});
+
+test("loadScreenContextAsync supports opt-in, masking and graceful errors", async () => {
+  const config = { privacy: { readScreen: true, maskSecrets: true } } as ClilyConfig;
+  const screen = await loadScreenContextAsync(config, async () => "PS C:\\> token=abc123\r\nPS C:\\> clily \"fix\"");
+  assert.equal(screen, "PS C:\\> token=[masked]");
+  assert.equal(await loadScreenContextAsync({ privacy: { readScreen: false, maskSecrets: true } } as ClilyConfig, async () => "secret"), "");
+  assert.equal(await loadScreenContextAsync(config, async () => { throw new Error("no console"); }), "");
 });

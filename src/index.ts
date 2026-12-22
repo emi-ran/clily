@@ -23,7 +23,7 @@ import {
   runCommand
 } from "./lib/runner.js";
 import { evaluateSafety } from "./lib/safety.js";
-import { loadScreenContext } from "./lib/screen.js";
+import { loadScreenContextAsync } from "./lib/screen.js";
 import { loadConversation, loadSessionRecord, saveConversationOutput, saveConversationTurn, saveLastExecution } from "./lib/session.js";
 import { formatAnswer, formatNotice, startSpinner } from "./lib/ui.js";
 import { maybePrintUpdateNotification, refreshUpdateStateInBackground } from "./lib/update.js";
@@ -176,12 +176,14 @@ async function handlePrompt(request: string, forceRun: boolean): Promise<void> {
   const config = await loadConfig();
   const detectedShell = detectShell();
   config.shell = detectedShell === "unknown" ? config.shell : detectedShell;
-  const history = await loadHistoryContext(config);
-  const session = await loadSessionRecord(config);
-  const conversation = await loadConversation(config);
+  // Read before the spinner starts drawing on the screen, in parallel with local context loads.
+  const [history, session, conversation, screen] = await Promise.all([
+    loadHistoryContext(config),
+    loadSessionRecord(config),
+    loadConversation(config),
+    loadScreenContextAsync(config)
+  ]);
   const t = getLocale();
-  // Read before the spinner starts drawing on the screen.
-  const screen = loadScreenContext(config);
 
   const stopSpinner = startSpinner();
   let result = await generateCommand(config, {

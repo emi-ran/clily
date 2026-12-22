@@ -1,6 +1,6 @@
 {
   "name": "@emiran/clily",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "CLI that turns natural language into safer shell commands",
   "type": "module",
   "main": "dist/index.js",

@@ -1,6 +1,9 @@
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
+import { promisify } from "node:util";
 import { sanitizeHistoryLine } from "./history.js";
 import type { ClilyConfig } from "../types.js";
+
+const execFileAsync = promisify(execFile);
 
 const maxScreenLines = 100;
 const maxScreenChars = 6000;
@@ -117,8 +120,37 @@ function readConsoleScreen(): string {
   return Buffer.from(encoded.trim(), "base64").toString("utf8");
 }
 
+async function readConsoleScreenAsync(): Promise<string> {
+  if (process.platform !== "win32") {
+    return "";
+  }
+
+  // Do not set windowsHide: it would give the child its own empty console.
+  const { stdout } = await execFileAsync(
+    "powershell.exe",
+    ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(readScreenScript, "utf16le").toString("base64")],
+    { encoding: "utf8", windowsHide: false, timeout: 8000 }
+  );
+
+  return Buffer.from(stdout.trim(), "base64").toString("utf8");
+}
+
+const trailingClilyPromptPattern = /^(?:PS\s+.*>|.*>|.*\$|.*#)\s*(?:(?:\$env:[A-Za-z_][A-Za-z0-9_]*=[^;]+;\s*)|(?:set\s+[A-Za-z_][A-Za-z0-9_]*=[^&]+&&\s*))*clily(?:\s|$)/iu;
+
+function stripTrailingClilyInvocation(lines: string[]): string[] {
+  const result = [...lines];
+  // Only inspect the tail so earlier clily exchanges stay visible as context.
+  for (let i = result.length - 1; i >= Math.max(0, result.length - 4); i--) {
+    if (trailingClilyPromptPattern.test(result[i] ?? "")) {
+      return result.slice(0, i);
+    }
+  }
+  return result;
+}
+
 export function prepareScreenText(raw: string, maskSecrets: boolean): string {
-  const lines = raw.split(/\r?\n/u).map((line) => line.trimEnd()).filter(Boolean).slice(-maxScreenLines);
+  const nonEmpty = raw.split(/\r?\n/u).map((line) => line.trimEnd()).filter(Boolean).slice(-maxScreenLines);
+  const lines = stripTrailingClilyInvocation(nonEmpty);
   const text = (maskSecrets ? lines.map(sanitizeHistoryLine) : lines).join("\n");
   return text.slice(-maxScreenChars);
 }
@@ -130,6 +162,25 @@ export function loadScreenContext(config: ClilyConfig, read: () => string = read
 
   try {
     const text = prepareScreenText(read(), config.privacy.maskSecrets);
+    debugScreen(`captured ${text.length} chars`);
+    return text;
+  } catch (error) {
+    debugScreen(`failed: ${error instanceof Error ? error.message : String(error)}`);
+    // No readable console (for example Git Bash or a redirected session).
+    return "";
+  }
+}
+
+export async function loadScreenContextAsync(
+  config: ClilyConfig,
+  read: () => Promise<string> = readConsoleScreenAsync
+): Promise<string> {
+  if (!config.privacy.readScreen) {
+    return "";
+  }
+
+  try {
+    const text = prepareScreenText(await read(), config.privacy.maskSecrets);
     debugScreen(`captured ${text.length} chars`);
     return text;
   } catch (error) {
