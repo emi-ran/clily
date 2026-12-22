@@ -173,6 +173,7 @@ export const tr: LocaleType = {
       apiKey: "API anahtarı",
       apiKeyConfigured: "yapılandırıldı",
       apiKeyMissing: "eksik",
+      apiKeyOptional: "girilmedi (isteğe bağlı)",
       geminiModel: "Gemini modeli",
       groqModel: "Groq modeli",
       openaiModel: "OpenAI modeli",

@@ -419,7 +419,9 @@ export async function runSetup(): Promise<ClilyConfig> {
     ...formatWrappedValue(t.format.configKeys.model, config.provider.model),
     formatKeyValue(t.format.configKeys.mode, pc.white(formatModeName(mode))),
     formatKeyValue(t.format.configKeys.shell, pc.white(config.shell)),
-    formatKeyValue(t.format.configKeys.apiKey, pc.green(getLanguage() === "en" ? "stored securely" : "güvenli şekilde saklandı")),
+    formatKeyValue(t.format.configKeys.apiKey, provider.apiKey
+      ? pc.green(getLanguage() === "en" ? "stored securely" : "güvenli şekilde saklandı")
+      : pc.white(t.format.configKeys.apiKeyOptional)),
     formatKeyValue(t.format.configKeys.sendHistory, pc.white(config.privacy.sendHistory ? (getLanguage() === "en" ? "enabled" : "aktif") : (getLanguage() === "en" ? "disabled" : "pasif"))),
     formatKeyValue(t.format.configKeys.historyLimit, pc.white(String(config.history.historyLimit)))
   ]));

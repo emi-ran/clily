@@ -1,3 +1,5 @@
+import { createConfig } from "../src/config/store.js";
+import { formatConfig } from "../src/lib/format.js";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -146,4 +148,11 @@ test("command output joins the conversation and keeps the end of long output", a
     }
     await fs.rm(dir, { recursive: true, force: true });
   }
+});
+
+test("a custom provider without a key is not reported as missing", () => {
+  const config = createConfig({ provider: { name: "custom", model: "m" }, providers: { custom: { model: "m", baseUrl: "http://localhost:1/v1" } } });
+
+  assert.match(formatConfig(config), /optional|isteğe/);
+  assert.doesNotMatch(formatConfig(config), /model.*unknown/i);
 });

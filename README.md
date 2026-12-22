@@ -4,13 +4,7 @@ English | [Türkçe](README.tr.md)
 
 **Mistyped a command? Say `clily "fix that"`.** `clily` turns plain language into a shell command for PowerShell, CMD, bash and zsh, shows it to you, and runs it when you say so. On Windows it can also read what is on your terminal screen, so you do not have to copy the error.
 
-```text
-C:\>gti status
-'gti' is not recognized as an internal or external command
-
-C:\>clily "fix that command"
-  git status        <- review it, then run or cancel
-```
+![Clily correcting a mistyped command it saw on screen](assets/preview-run.png)
 
 ```bash
 npm install -g @emiran/clily
@@ -23,8 +17,6 @@ Screen reading is Windows only and off by default, because whatever is visible g
 clily config set privacy.readScreen true
 ```
 
-![Clily command preview and run flow](assets/preview-run.png)
-
 NPM package: `@emiran/clily`
 CLI command: `clily`
 
@@ -36,6 +28,8 @@ CLI command: `clily`
 - **Stay in control:** preview before running, with local safety checks unless you pick `expert` mode
 - **Bring your own model:** Gemini, Groq, OpenAI, OpenRouter, or any OpenAI compatible API
 - **English and Turkish** interface
+
+![Clily answering a question directly](assets/answer.png)
 
 ## Features
 

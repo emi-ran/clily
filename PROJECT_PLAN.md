@@ -191,6 +191,7 @@ Record notable edits here so a future session can quickly resume.
 | 2026-12-08 | Claude | Added short conversation memory for follow-up questions and wrapped, marked terminal output for direct answers. |
 | 2026-12-08 | Claude | Added opt-in terminal screen context (`privacy.readScreen`), kept command output in conversation memory, and clipped long output from the middle. |
 | 2026-12-08 | Claude | Added `clily -v, --version`. |
+| 2026-12-09 | Claude | A keyless custom provider is no longer shown as a missing or stored API key; unset models show `-`. Refreshed README screenshots. |
 
 ## Notes
 

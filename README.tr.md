@@ -4,13 +4,7 @@
 
 **Komutu yanlış mı yazdın? `clily "düzelt"` de.** `clily`, normal cümleyle yazdığın isteği PowerShell, CMD, bash ve zsh komutuna çevirir, önce gösterir, onaylarsan çalıştırır. Windows'ta terminal ekranındaki yazıyı da okuyabilir; hatayı kopyalaman gerekmez.
 
-```text
-C:\>gti status
-'gti' is not recognized as an internal or external command
-
-C:\>clily "komutun doğrusunu gir"
-  git status        <- bak, sonra çalıştır ya da vazgeç
-```
+![Clily ekranda gördüğü hatalı komutu düzeltiyor](assets/preview-run.png)
 
 ```bash
 npm install -g @emiran/clily
@@ -23,8 +17,6 @@ Ekran okuma yalnız Windows'ta çalışır ve varsayılan olarak kapalıdır, ç
 clily config set privacy.readScreen true
 ```
 
-![Clily komut önizleme ve çalıştırma akışı](assets/preview-run.png)
-
 NPM paket adı: `@emiran/clily`
 CLI komutu: `clily`
 
@@ -36,6 +28,8 @@ CLI komutu: `clily`
 - **Kontrol sende:** çalıştırmadan önce önizleme; `expert` modunu seçmedikçe yerel güvenlik kontrolleri
 - **Modeli sen seç:** Gemini, Groq, OpenAI, OpenRouter ya da OpenAI uyumlu herhangi bir API
 - **Türkçe ve İngilizce** arayüz
+
+![Clily soruya doğrudan cevap veriyor](assets/answer.png)
 
 ## Özellikler
 

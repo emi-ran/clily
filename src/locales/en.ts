@@ -171,6 +171,7 @@ export const en = {
       apiKey: "API key",
       apiKeyConfigured: "configured",
       apiKeyMissing: "missing",
+      apiKeyOptional: "not set (optional)",
       geminiModel: "Gemini model",
       groqModel: "Groq model",
       openaiModel: "OpenAI model",
